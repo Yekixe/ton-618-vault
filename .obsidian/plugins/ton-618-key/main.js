@@ -1,5 +1,5 @@
 const { Plugin, Modal, Notice, MarkdownView, requestUrl } = require('obsidian');
-const PUBLIQUE = '1hb02nf2OkWLhUz0WKktSec9MRhtyrTTTb7syngldbk', ADRESSE = '', DEBUT = 'TON618-';
+const PUBLIQUE = '1hb02nf2OkWLhUz0WKktSec9MRhtyrTTTb7syngldbk', ADRESSE = 'https://ton618-vault.ton618-377922.workers.dev', DEBUT = 'TON618-';
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 const sha = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', x)), texte8 = t => new TextEncoder().encode(t);
