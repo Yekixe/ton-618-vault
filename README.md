@@ -75,4 +75,4 @@ Rules:
 
 ## Terms
 
-The key and the vault are for one person. Do not share the unlocked notes. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
+The key and the vault are for one person. Do not share the unlocked notes. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.

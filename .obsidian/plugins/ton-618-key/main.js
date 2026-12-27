@@ -40,6 +40,23 @@ async function ouvre(paquet, cle) { // paquet = 12 octets de départ + contenu c
   if (F.some(([c]) => c.startsWith('/') || /[\\:]/.test(c) || c.split('/').includes('..'))) throw new Error('The vault file is damaged.');
   return { version: Number(new TextDecoder().decode(F.find(f => f[0] === '@version')[1])), F: F.filter(f => f[0] !== '@version') };
 }
+/* La marque de licence : dans nos textes, chaque apostrophe est droite ou courbe selon la licence.
+   Le choix dépend des mots autour, donc il reste lisible dans un extrait, un fichier renommé ou un copier-coller. */
+const MARQUE = 1, APOSTROPHE = /(?<=\p{L})['’](?=\p{L})/gu;
+const hache = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); return (a ^ a >>> 13) >>> 0; };
+const nu = s => s.replace(/’/g, "'").replace(/[*_`>|[\]#]/g, '').replace(/\s+/g, ' ').toLowerCase();
+const autour = (l, i) => nu(l.slice(0, i)).slice(-14) + "'" + nu(l.slice(i + 1)).slice(0, 14);
+const choix = (id, c) => (hache(id + '|' + c) >>> 7 & 1) === 1; // vrai : apostrophe courbe
+function marque(t, id) { // seulement entre %%en%% ou %%fr%% : le contenu des skills d'autres auteurs et le code ne changent pas
+  let ici = 'all', code = false; if (!/^%%(en|fr)%%\s*$/m.test(t)) return t;
+  return t.split('\n').map(l => {
+    const m = l.match(/^%%(en|fr|all)%%\s*$/); if (m) { ici = m[1]; return l; } if (/^\s*(>\s*)*(```|~~~)/.test(l)) { code = !code; return l; } if (ici === 'all' || code || /^#|^(>\s*)+\[!/.test(l)) return l;
+    const non = [...l.matchAll(/`[^`]*`|\[\[[^\]|]*|\]\([^)]*\)|https?:\/\/\S+|<[^>]*>/g)].map(x => [x.index, x.index + x[0].length]);
+    return l.replace(APOSTROPHE, (x, i) => non.some(([a, b]) => i >= a && i < b) ? x : choix(id, autour(l, i)) ? '’' : "'");
+  }).join('\n');
+}
+const marquee = (p, id) => { const d = new TextDecoder(), e = new TextEncoder(); p.F = p.F.map(([c, x]) => c.endsWith('.md') ? [c, e.encode(marque(d.decode(x), id))] : [c, x]); return p; }; // la copie porte la licence de son acheteur, comme le dit le README
+
 class Ecran extends Modal {
   constructor(p, bloque) { super(p.app); this.p = p; this.bloque = bloque; }
   onOpen() {
@@ -75,7 +92,7 @@ module.exports = class extends Plugin {
     this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert) return false; if (!v) this.ecran(); return true; } });
     this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert) return false; if (!v) this.demandeMaj(); return true; } });
     if (this.ouvert) {
-      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.range(); await this.controle(); });
+      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.remarque(); await this.range(); await this.controle(); });
       this.registerInterval(window.setInterval(() => this.controle(), 10 * 60e3)); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
     }
     this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
@@ -97,7 +114,10 @@ module.exports = class extends Plugin {
     for (const e of ['layout-change', 'active-leaf-change', 'file-open']) this.registerEvent(this.app.workspace.on(e, () => this.lecture()));
   }
   lecture() { this.app.workspace.iterateAllLeaves(l => { if (l.view instanceof MarkdownView && l.view.getMode() !== 'preview') { const e = l.getViewState(); e.state = { ...e.state, mode: 'preview' }; l.setViewState(e); } }); }
-  async paquet() { return ouvre(await this.app.vault.adapter.readBinary(this.manifest.dir + '/vault.ton'), this.cle.contenu); }
+  async paquet() { return marquee(await ouvre(await this.app.vault.adapter.readBinary(this.manifest.dir + '/vault.ton'), this.cle.contenu), this.cle.id); }
+  async remarque() { // un coffre ouvert avant la marque la reçoit une seule fois
+    if (this.etat.marque === MARQUE || this.occupe) return; this.occupe = true; try { await this.pose(await this.paquet(), () => {}); } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
+  }
   async ecrit(c, x) { const a = this.app.vault.adapter, d = c.split('/').slice(0, -1); for (let i = 1; i <= d.length; i++) { const p = d.slice(0, i).join('/'); if (!await a.exists(p)) await a.mkdir(p); } await a.writeBinary(c, x.slice().buffer); }
   async range() { // sort les fichiers ajoutés et remet les notes changées
     if (this.occupe || !this.ouvert) return; this.occupe = true;
@@ -144,7 +164,7 @@ module.exports = class extends Plugin {
     const d = this.neuf; if (!d || this.pose_) return; const dit = x => { this.pose_ = x; this.bouton(); }; dit(T('Downloading…', 'Téléchargement…'));
     try {
       const o = (await requestUrl({ url: `${ADRESSE}/${d.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== d.empreinte) throw new Error('The update is damaged.');
-      const p = await ouvre(o, this.cle.contenu); while (this.occupe) await sleep(200); this.occupe = true;
+      const p = marquee(await ouvre(o, this.cle.contenu), this.cle.id); while (this.occupe) await sleep(200); this.occupe = true;
       try { await this.pose(p, (i, n) => dit(`${Math.round(i / n * 100)} %`)); await this.app.vault.adapter.writeBinary(this.manifest.dir + '/vault.ton', o); this.vides(this.app.vault.adapter.getBasePath()); } finally { this.occupe = false; }
       this.neuf = null; dit(T('Reloading…', 'Rechargement…')); new Notice(T('Vault updated. Reloading…', 'Coffre à jour. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1500);
     } catch (e) { console.warn('TON 618 Key', e.message); this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
@@ -153,11 +173,11 @@ module.exports = class extends Plugin {
     const a = this.app.vault.adapter, avant = this.etat.fichiers || {}, L = {}; let n = 0;
     for (const [c, x] of F) { L[c] = await empreinte(x); if (avant[c] !== L[c] || !await a.exists(c)) await this.ecrit(c, x); if (++n % 25 === 0 || n === F.length) dit(n, F.length); }
     for (const c of Object.keys(avant)) if (!L[c] && await a.exists(c)) await a.remove(c);
-    Object.assign(this.etat, { version, fichiers: L }); await this.saveData(this.etat);
+    Object.assign(this.etat, { version, fichiers: L, marque: MARQUE }); await this.saveData(this.etat);
   }
   async deverrouille(r, dit) {
     const a = this.app.vault.adapter, f = this.manifest.dir + '/vault.ton'; if (!await a.exists(f)) throw new Error(T('The file vault.ton is missing. Download the vault again.', 'Le fichier vault.ton manque. Télécharge encore le coffre.'));
-    const p = await ouvre(await a.readBinary(f), r.contenu), noms = new Set(p.F.map(x => x[0]));
+    const p = marquee(await ouvre(await a.readBinary(f), r.contenu), r.id), noms = new Set(p.F.map(x => x[0]));
     if (!this.etat.cle && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error(T('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.', "Ce dossier contient déjà d'autres notes. Ouvre le dossier du coffre téléchargé, sans rien y ajouter."));
     await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); delete this.etat.retire; await this.saveData(this.etat);
     new Notice(T('Vault unlocked. Reloading…', 'Coffre ouvert. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
