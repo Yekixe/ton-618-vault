@@ -1,2 +1,77 @@
-# ton-618-vault
-An Obsidian vault where every note is a star orbiting a 3D black hole. Opens with a personal key.
+# TON 618 Vault
+
+![A 3D black hole surrounded by notes shown as stars](.github/ton618.jpg)
+
+**The best Obsidian vault for Roblox Studio, Blender and more.** Every note is a star orbiting a 3D black hole. It opens with a personal key from the TON 618 Vault Discord server.
+
+**The quick way:** give this page to your AI assistant (Claude Code, for example) and say: "Install this vault for me." It does most of the work and tells you the few clicks that are yours.
+
+## What you need
+
+- A computer with Windows, macOS or Linux. The vault does not open on a phone.
+- The free Obsidian app: https://obsidian.md/download
+- Your Discord account, with a license from the TON 618 Vault server.
+
+## Install
+
+1. Install Obsidian from the official page above.
+2. Get the vault. On this page press **Code**, then **Download ZIP**, and unzip it into a folder you will keep, such as `Documents/TON 618 Vault`. With Git, run this from the folder where you want it:
+
+   ```
+   git clone --depth 1 https://github.com/Yekixe/ton-618-vault.git "TON 618 Vault"
+   ```
+
+   Keep the hidden `.obsidian` folder: the vault does not work without it.
+3. Open Obsidian. Choose **Open folder as vault** and select that folder.
+4. Obsidian asks if you trust the author. Choose **Trust author and enable plugins**. The key screen needs it.
+5. On Discord, open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
+6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. You need to be online for this step.
+7. The vault opens and reloads by itself.
+
+Until you enter a valid key, the content stays encrypted and nobody can read it.
+
+## Good to know
+
+- **One key, one Obsidian.** A key can be used once. After that, nobody else can use it.
+- **New computer?** On Discord, press **My license**, then **Reset key**. You get a new key and the old one stops working. You can do it once every 24 hours. If you cannot wait, open a ticket.
+- **Read-only.** You cannot add or change notes. Files added to the vault are moved to a folder next to it, never deleted.
+- **Updates are automatic.** You never need `git pull`. New content arrives when Obsidian is open and online. To check now, open the command palette and run **TON 618 Key: Check for vault updates**.
+- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| The key screen does not open | Settings, Community plugins: turn off Restricted mode and enable **TON 618 Key**. Then press the key icon on the left. |
+| "This key was already used" | Press **Reset key** on Discord and use the new key. |
+| "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
+| "Could not reach the activation service" | Check your connection and try again a little later. |
+| "This key is not valid" | Copy the whole key again. It starts with `TON618-`. |
+| "This folder already has other notes" | Put the vault in a new, empty folder and open that one. |
+| "The file vault.ton is missing" | The hidden `.obsidian` folder was not copied. Download the vault again. |
+| Anything else | Open a ticket in **#how-to-buy**. |
+
+## For AI assistants
+
+You are helping the owner install this vault. Steps for you:
+
+1. Check whether Obsidian is installed. If not, ask the owner, then install it: `winget install Obsidian.Obsidian` (Windows), `brew install --cask obsidian` (macOS) or the package from https://obsidian.md/download (Linux).
+2. Ask where to put the vault. Suggest `Documents/TON 618 Vault`. The folder must not exist yet.
+3. Download it with the `git clone` command above, or the ZIP if Git is missing.
+4. Check that `.obsidian/plugins/ton-618-key/` holds `main.js`, `manifest.json`, `styles.css` and `vault.ton`.
+5. Start Obsidian and give the owner the full path of the folder.
+
+Then guide the owner, one step at a time:
+
+1. **Open folder as vault**, then select the folder.
+2. **Trust author and enable plugins**. This choice is theirs. The plugin code is readable in `.obsidian/plugins/ton-618-key/main.js` if they want you to explain it first.
+3. The key screen opens by itself. They get their key on Discord and paste it in Obsidian.
+
+Rules:
+
+- Never ask for their key or a password in the chat.
+- Do not edit files in the vault or in `.obsidian`. To find an answer in the notes, read the Markdown files after the vault is unlocked.
+
+## Terms
+
+The key and the vault are for one person. Do not share the unlocked notes. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
