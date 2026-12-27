@@ -37,6 +37,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **Read-only.** You cannot add or change notes. Files added to the vault are moved to a folder next to it, never deleted.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
+- **The library.** After the first opening, the vault downloads about 14,000 more notes, sorted by subject: about 40 MB, once. The button at the top right shows the progress.
 - **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once.
 
 ## If something goes wrong
@@ -75,4 +76,4 @@ Rules:
 
 ## Terms
 
-The key and the vault are for one person. Do not share the unlocked notes. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
+The key and the vault are for one person. Do not share the unlocked notes. The library is different: its notes come from other authors and keep their own license, see **Credits and licenses** in the vault. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.

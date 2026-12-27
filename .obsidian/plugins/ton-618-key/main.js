@@ -31,14 +31,14 @@ async function lit(texte, pc) { // vérifie le jeton d'activation, puis rend la 
   const m = await sha(new Uint8Array([...texte8('ton618-key'), ...pc.octets]));
   return { id: [...p.slice(1, 6)].map(x => x.toString(16).padStart(2, '0')).join(''), date: new DataView(p.buffer).getUint32(14), contenu: p.slice(18, 34).map((x, i) => x ^ m[i]), cle: t };
 }
-async function ouvre(paquet, cle) { // paquet = 12 octets de départ + contenu chiffré et compressé
+async function ouvre(paquet, cle, sansVersion) { // paquet = 12 octets de départ + contenu chiffré et compressé
   const o = new Uint8Array(paquet), k = await crypto.subtle.importKey('raw', cle, 'AES-GCM', false, ['decrypt']);
   const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.slice(0, 12) }, k, o.slice(12));
   const d = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(d.buffer).getUint32(0), liste = JSON.parse(new TextDecoder().decode(d.slice(4, 4 + n))); let i = 4 + n;
   const F = liste.map(([chemin, taille]) => { const f = [chemin, d.slice(i, i + taille)]; i += taille; return f; });
   if (F.some(([c]) => c.startsWith('/') || /[\\:]/.test(c) || c.split('/').includes('..'))) throw new Error('The vault file is damaged.');
-  return { version: Number(new TextDecoder().decode(F.find(f => f[0] === '@version')[1])), F: F.filter(f => f[0] !== '@version') };
+  if (sansVersion) return { F }; return { version: Number(new TextDecoder().decode(F.find(f => f[0] === '@version')[1])), F: F.filter(f => f[0] !== '@version') };
 }
 /* La marque de licence : dans nos textes, chaque apostrophe est droite ou courbe selon la licence.
    Le choix dépend des mots autour, donc il reste lisible dans un extrait, un fichier renommé ou un copier-coller. */
@@ -89,7 +89,7 @@ class Nouveau extends Modal { // ce qui change, puis un seul bouton
   }
   onClose() { this.contentEl.empty(); }
 }
-const LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
+const BIB = '08 - Library/', LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
 module.exports = class extends Plugin {
   async onload() {
     this.etat = await this.loadData() || {}; this.pc = await installation(); const r = this.etat.cle ? await lit(this.etat.cle, this.pc) : null;
@@ -127,15 +127,16 @@ module.exports = class extends Plugin {
   async range() { // sort les fichiers ajoutés et remet les notes changées
     if (this.occupe || !this.ouvert) return; this.occupe = true;
     try {
-      const L = this.etat.fichiers, a = this.app.vault.adapter, fs = require('fs'), path = require('path'), racine = a.getBasePath(), casses = new Set(), sortis = []; const conf = this.app.vault.configDir + '/';
+      const B = this.etat.biblio?.fichiers || {}, L = { ...this.etat.fichiers, ...B }, a = this.app.vault.adapter, fs = require('fs'), path = require('path'), racine = a.getBasePath(), casses = new Set(), sortis = []; const conf = this.app.vault.configDir + '/';
       const vus = new Set(); const va = async d => { const r = await a.list(d || '/'); for (const f of r.files) if (!f.split('/').some(x => x.startsWith('.'))) vus.add(f); for (const x of r.folders) if (!x.split('/').pop().startsWith('.')) await va(x); }; await va('');
-      for (const f of vus) if (!L[f]) { if (!LIBRES.includes(f)) sortis.push(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
+      for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !(this.etat.biblioEnCours && f.startsWith(BIB))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
       for (const f of Object.keys(L)) if (!f.startsWith(conf) && !vus.has(f)) casses.add(f);
       if (sortis.length) {
         const vers = racine + ' - my files'; for (const f of sortis) { let c = path.join(vers, f), i = 1; const e = path.extname(f); while (fs.existsSync(c)) c = path.join(vers, f.slice(0, f.length - e.length) + ` (${++i})` + e); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.renameSync(path.join(racine, f), c); }
         new Notice(T(`This vault is read-only. ${sortis.length} added file${sortis.length > 1 ? 's were' : ' was'} moved to the folder "${path.basename(vers)}", next to the vault.`, `Ce coffre est en lecture seule. ${sortis.length} fichier${sortis.length > 1 ? 's ajoutés sont' : ' ajouté est'} maintenant dans le dossier « ${path.basename(vers)} », à côté du coffre.`), 10000);
       }
-      if (casses.size) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
+      if ([...casses].some(c => B[c] === undefined)) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
+      if ([...casses].some(c => B[c] !== undefined)) for (let i = 1; i <= this.etat.biblio.parties; i++) { const { F } = await this.partie(await a.readBinary(this.manifest.dir + `/library-${i}.ton`)); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
       this.vides(racine);
     } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
   }
@@ -157,7 +158,7 @@ module.exports = class extends Plugin {
     try { if (ADRESSE && (await demande('/check', { jeton: this.cle.cle })).bon === false) { this.etat.retire = true; await this.saveData(this.etat); this.ouvert = false; document.querySelector('.ton-maj')?.remove(); return await this.ferme(); } } catch (e) { console.warn('TON 618 Key', e.message); } finally { this.maj = false; }
     await this.regarde();
   }
-  async regarde() { try { const d = await this.derniere(); if (d) this.neuf = d.version > this.etat.version ? d : null; this.bouton(); return !!d; } catch (e) { console.warn('TON 618 Key', e.message); return false; } } // un fichier public : ne compte pas dans la limite de Cloudflare
+  async regarde() { try { const d = await this.derniere(); if (d) this.neuf = d.version > this.etat.version ? d : null; this.bouton(); if (d && !this.neuf) this.biblio(d.biblio); return !!d; } catch (e) { console.warn('TON 618 Key', e.message); return false; } } // un fichier public : ne compte pas dans la limite de Cloudflare
   async demandeMaj() {
     if (this.pose_) return; const ok = this.neuf ? true : await this.regarde(); if (this.neuf) new Nouveau(this, this.neuf).open();
     else new Notice(ok ? T('Your vault is up to date.', 'Ton coffre est à jour.') : T('Could not check for updates. Try again later.', 'Impossible de vérifier les mises à jour. Réessaie plus tard.'));
@@ -173,6 +174,27 @@ module.exports = class extends Plugin {
       try { await this.pose(p, (i, n) => dit(`${Math.round(i / n * 100)} %`)); await this.app.vault.adapter.writeBinary(this.manifest.dir + '/vault.ton', o); this.vides(this.app.vault.adapter.getBasePath()); } finally { this.occupe = false; }
       this.neuf = null; dit(T('Reloading…', 'Rechargement…')); new Notice(T('Vault updated. Reloading…', 'Coffre à jour. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1500);
     } catch (e) { console.warn('TON 618 Key', e.message); this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
+  }
+  // ----- La bibliothèque : un deuxième paquet, trop gros pour le premier. Elle arrive toute seule, une fois le coffre à jour
+  async partie(o) { const { F } = await ouvre(o, this.cle.contenu, true); if (F.some(([c]) => !c.startsWith(BIB))) throw new Error('The library file is damaged.'); return marquee({ F }, this.cle.id); }
+  async biblio(B) {
+    if (!B || this.etat.biblio?.empreinte === B.empreinte || this.pose_ || (this.rates || 0) > 2) return; const N = T('Library', 'Bibliothèque'), dit = x => { this.pose_ = `${N} ${x}`; this.bouton(); }; dit('…');
+    try {
+      const fs = require('fs'), path = require('path'), a = this.app.vault.adapter, racine = a.getBasePath(), O = []; // tout est téléchargé et contrôlé avant d'écrire la première note
+      for (const [i, p] of B.parties.entries()) { dit(`${i + 1}/${B.parties.length}`); const o = (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error('The library is damaged.'); O.push(o); }
+      while (this.occupe) await sleep(200); this.occupe = true;
+      try {
+        const avant = this.etat.biblio?.fichiers || {}, L = {}, faits = new Set(); let n = 0; this.etat.biblioEnCours = true; await this.saveData(this.etat);
+        for (const o of O) { const { F } = await this.partie(o); for (let i = 0; i < F.length; i += 40) {
+          await Promise.all(F.slice(i, i + 40).map(async ([c, x]) => { const f = path.join(racine, c), d = path.dirname(f); if (!faits.has(d)) { fs.mkdirSync(d, { recursive: true }); faits.add(d); } await fs.promises.writeFile(f, x); L[c] = x.length; }));
+          n += Math.min(40, F.length - i); if (i % 400 === 0) { dit(`${Math.round(n / B.fichiers * 100)} %`); await sleep(5); } // laisse Obsidian respirer
+        } }
+        for (const c of Object.keys(avant)) if (L[c] === undefined && await a.exists(c)) await a.remove(c);
+        for (const [i, o] of O.entries()) await a.writeBinary(this.manifest.dir + `/library-${i + 1}.ton`, o); for (let i = O.length + 1; await a.exists(this.manifest.dir + `/library-${i}.ton`); i++) await a.remove(this.manifest.dir + `/library-${i}.ton`);
+        this.etat.biblio = { empreinte: B.empreinte, parties: O.length, fichiers: L }; delete this.etat.biblioEnCours; await this.saveData(this.etat); this.vides(racine);
+      } finally { this.occupe = false; }
+      this.rates = 0; new Notice(T(`The library is ready: ${B.notes.toLocaleString('en')} notes, sorted by subject. Obsidian reads them once, it can take a minute.`, `La bibliothèque est prête : ${B.notes.toLocaleString('fr')} notes, rangées par sujet. Obsidian les lit une fois, ça peut prendre une minute.`), 12000);
+    } catch (e) { this.rates = (this.rates || 0) + 1; console.warn('TON 618 Key', e.message); } finally { this.pose_ = null; this.bouton(); } // sinon, nouvel essai au prochain contrôle
   }
   async pose({ version, F }, dit) { // écrit ce qui a changé et retire ce qui n'est plus vendu
     const a = this.app.vault.adapter, avant = this.etat.fichiers || {}, L = {}; let n = 0;
