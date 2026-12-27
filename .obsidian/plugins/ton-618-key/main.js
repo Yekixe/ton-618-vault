@@ -1,6 +1,8 @@
-const { Plugin, Modal, Notice, MarkdownView, requestUrl } = require('obsidian');
+const { Plugin, Modal, Notice, MarkdownView, requestUrl, setIcon } = require('obsidian');
 const PUBLIQUE = '1hb02nf2OkWLhUz0WKktSec9MRhtyrTTTb7syngldbk', ADRESSE = 'https://ton618-vault.ton618-377922.workers.dev', DEBUT = 'TON618-';
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+const enFr = () => document.body.hasClass('ton-fr') || !document.body.hasClass('ton-en') && localStorage.getItem('language') === 'fr', T = (en, fr) => enFr() ? fr : en; // la langue choisie dans le coffre, sinon celle d'Obsidian
 
 const sha = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', x)), texte8 = t => new TextEncoder().encode(t);
 const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -10,7 +12,11 @@ async function installation() { // numéro au hasard gardé par Obsidian, hors d
   if (!/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test(c || '')) { const o = new Uint8Array(10); crypto.getRandomValues(o); o[9] = (await sha(o.slice(0, 9)))[0]; let n = 0n, t = ''; for (const x of o) n = n * 256n + BigInt(x); for (let i = 0; i < 16; i++) { t = ALPHA[Number(n % 32n)] + t; n /= 32n; } c = t.match(/.{4}/g).join('-'); localStorage.setItem('ton618-installation', c); }
   let n = 0n; for (const x of c.replace(/-/g, '')) n = n * 32n + BigInt(ALPHA.indexOf(x)); const o = new Uint8Array(10); for (let i = 9; i >= 0; i--) { o[i] = Number(n % 256n); n /= 256n; } return { octets: o, code: c };
 }
-const ERREURS = { invalid: 'This key is not valid. Copy the whole key and try again.', used: 'This key was already used. Press Reset key on Discord to get a new one.', replaced: 'This key was replaced by a reset. Use your new key from Discord.' };
+const ERREURS = {
+  invalid: () => T('This key is not valid. Copy the whole key and try again.', "Cette clé n'est pas valable. Copie la clé en entier et réessaie."),
+  used: () => T('This key was already used. Press Reset key on Discord to get a new one.', 'Cette clé a déjà servi. Appuie sur Reset key sur Discord pour en avoir une nouvelle.'),
+  replaced: () => T('This key was replaced by a reset. Use your new key from Discord.', 'Cette clé a été remplacée. Utilise ta nouvelle clé, sur Discord.')
+};
 async function demande(route, corps) { return JSON.parse((await requestUrl({ url: ADRESSE + route, method: 'POST', contentType: 'application/json', body: JSON.stringify(corps) })).text); }
 async function signe(p, s) { // vrai si le vendeur a signé ces octets
   const k = b64(PUBLIQUE); try { return await crypto.subtle.verify('Ed25519', await crypto.subtle.importKey('raw', k, 'Ed25519', false, ['verify']), s, p); }
@@ -18,10 +24,10 @@ async function signe(p, s) { // vrai si le vendeur a signé ces octets
 }
 const hex = o => [...o].map(x => x.toString(16).padStart(2, '0')).join(''), empreinte = async o => hex((await sha(o)).slice(0, 8));
 async function lit(texte, pc) { // vérifie le jeton d'activation, puis rend la clé du contenu
-  const t = texte.replace(/\s+/g, ''), faux = { erreur: 'This key is not valid. Copy the whole key and try again.' }; if (!t.startsWith(DEBUT)) return faux;
+  const t = texte.replace(/\s+/g, ''), faux = { erreur: ERREURS.invalid() }; if (!t.startsWith(DEBUT)) return faux;
   let o; try { o = b64(t.slice(DEBUT.length)); } catch { return faux; }
   if (o.length !== 108 || o[0] !== 2) return faux; const p = o.slice(0, 44), ok = await signe(p, o.slice(44));
-  if (!ok) return faux; if (p.slice(34).some((x, i) => x !== pc.octets[i])) return { erreur: ERREURS.used };
+  if (!ok) return faux; if (p.slice(34).some((x, i) => x !== pc.octets[i])) return { erreur: ERREURS.used() };
   const m = await sha(new Uint8Array([...texte8('ton618-key'), ...pc.octets]));
   return { id: [...p.slice(1, 6)].map(x => x.toString(16).padStart(2, '0')).join(''), date: new DataView(p.buffer).getUint32(14), contenu: p.slice(18, 34).map((x, i) => x ^ m[i]), cle: t };
 }
@@ -37,17 +43,27 @@ async function ouvre(paquet, cle) { // paquet = 12 octets de départ + contenu c
 class Ecran extends Modal {
   constructor(p, bloque) { super(p.app); this.p = p; this.bloque = bloque; }
   onOpen() {
-    const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText('Unlock your vault');
-    if (this.bloque) c.createEl('p', { cls: 'ton-cle-etat erreur', text: 'This vault needs a new key. The last one was reset, or it is active in another Obsidian.' });
-    c.createEl('p', { text: 'Paste the key you received on Discord. To see it again, open How to buy and press My license.' });
-    const z = c.createEl('textarea', { attr: { placeholder: 'TON618-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', 'aria-label': 'Your key', spellcheck: 'false', rows: '2' } });
-    const e = c.createEl('p', { cls: 'ton-cle-etat', attr: { role: 'status' } }), b = c.createEl('button', { cls: 'mod-cta', text: 'Unlock' });
+    const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('Unlock your vault', 'Ouvre ton coffre'));
+    if (this.bloque) c.createEl('p', { cls: 'ton-cle-etat erreur', text: T('This vault needs a new key. The last one was reset, or it is active in another Obsidian.', 'Ce coffre a besoin d’une nouvelle clé. La dernière a été remplacée, ou elle sert dans un autre Obsidian.') });
+    c.createEl('p', { text: T('Paste the key you received on Discord. To see it again, open How to buy and press My license.', 'Colle la clé reçue sur Discord. Pour la revoir, ouvre How to buy et appuie sur My license.') });
+    const z = c.createEl('textarea', { attr: { placeholder: 'TON618-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', 'aria-label': T('Your key', 'Ta clé'), spellcheck: 'false', rows: '2' } });
+    const e = c.createEl('p', { cls: 'ton-cle-etat', attr: { role: 'status' } }), b = c.createEl('button', { cls: 'mod-cta', text: T('Unlock', 'Ouvrir') });
     const va = async () => {
-      if (b.disabled || !z.value.trim()) return; b.disabled = true; e.removeClass('erreur'); e.setText('Checking your key…');
-      try { const r = await this.p.active(z.value); await this.p.deverrouille(r, (i, n) => e.setText(`Opening the vault… ${i} of ${n} files`)); this.close(); }
-      catch (x) { console.error('TON 618 Key', x); e.addClass('erreur'); e.setText(x.name === 'OperationError' ? 'This key was made for another version of the vault.' : x.message); b.disabled = false; }
+      if (b.disabled || !z.value.trim()) return; b.disabled = true; e.removeClass('erreur'); e.setText(T('Checking your key…', 'Je vérifie ta clé…'));
+      try { const r = await this.p.active(z.value); await this.p.deverrouille(r, (i, n) => e.setText(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`))); this.close(); }
+      catch (x) { console.error('TON 618 Key', x); e.addClass('erreur'); e.setText(x.name === 'OperationError' ? T('This key was made for another version of the vault.', 'Cette clé a été faite pour une autre version du coffre.') : x.message); b.disabled = false; }
     };
     b.onclick = va; z.onkeydown = x => { if (x.key === 'Enter') { x.preventDefault(); va(); } }; setTimeout(() => z.focus(), 50);
+  }
+  onClose() { this.contentEl.empty(); }
+}
+class Nouveau extends Modal { // ce qui change, puis un seul bouton
+  constructor(p, d) { super(p.app); this.p = p; this.d = d; }
+  onOpen() {
+    const c = this.contentEl, L = this.d.nouveau?.[enFr() ? 'fr' : 'en'] || []; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('A new version is ready', 'Une nouvelle version est prête'));
+    if (L.length) { c.createEl('p', { text: T('What is new:', 'Ce qui change :') }); const u = c.createEl('ul'); L.forEach(x => u.createEl('li', { text: x })); }
+    c.createEl('p', { cls: 'ton-cle-etat', text: T('Your language, your settings and your saved requests stay the same. Obsidian reloads at the end.', 'Ta langue, tes réglages et tes demandes gardées ne changent pas. Obsidian se recharge à la fin.') });
+    const z = c.createDiv('ton-cle-boutons'), b = z.createEl('button', { cls: 'mod-cta', text: T('Update now', 'Mettre à jour') }), a = z.createEl('button', { text: T('Later', 'Plus tard') }); a.onclick = () => this.close(); b.onclick = () => { this.close(); this.p.installe(); }; setTimeout(() => b.focus(), 50);
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -56,23 +72,26 @@ module.exports = class extends Plugin {
   async onload() {
     this.etat = await this.loadData() || {}; this.pc = await installation(); const r = this.etat.cle ? await lit(this.etat.cle, this.pc) : null;
     this.ouvert = !!r && !r.erreur && !this.etat.retire; if (this.ouvert) this.cle = r;
-    this.addCommand({ id: 'unlock', name: 'Enter my key', checkCallback: v => { if (this.ouvert) return false; if (!v) this.ecran(); return true; } });
-    this.addCommand({ id: 'update', name: 'Check for vault updates', checkCallback: v => { if (!this.ouvert) return false; if (!v) this.miseAJour(true); return true; } });
-    if (this.ouvert) { this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); await this.range(); await this.miseAJour(); }); this.registerInterval(window.setInterval(() => this.miseAJour(), 10 * 60e3)); return; }
-    this.addRibbonIcon('key-round', 'Enter my key', () => this.ouvert ? new Notice('This vault is already unlocked.') : this.ecran());
+    this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert) return false; if (!v) this.ecran(); return true; } });
+    this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert) return false; if (!v) this.demandeMaj(); return true; } });
+    if (this.ouvert) {
+      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.range(); await this.controle(); });
+      this.registerInterval(window.setInterval(() => this.controle(), 10 * 60e3)); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
+    }
+    this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
     this.app.workspace.onLayoutReady(() => this.ferme()); // coffre neuf, copié ailleurs ou clé remplacée
   }
   ecran() { new Ecran(this, !!this.etat.cle).open(); }
   async active(cle) { // utilise la clé : possible une seule fois
-    if (!ADRESSE) throw new Error('Activation is not open yet.'); let d; try { d = await demande('/activate', { cle, installation: this.pc.code }); } catch { throw new Error('Could not reach the activation service. Check your connection and try again.'); }
-    if (!d.jeton) throw new Error(ERREURS[d.erreur] || ERREURS.invalid); const r = await lit(d.jeton, this.pc); if (r.erreur) throw new Error(r.erreur); return r;
+    if (!ADRESSE) throw new Error(T('Activation is not open yet.', "L'activation n'est pas encore ouverte.")); let d; try { d = await demande('/activate', { cle, installation: this.pc.code }); } catch { throw new Error(T('Could not reach the activation service. Check your connection and try again.', 'Le service ne répond pas. Vérifie ta connexion et réessaie.')); }
+    if (!d.jeton) throw new Error((ERREURS[d.erreur] || ERREURS.invalid)()); const r = await lit(d.jeton, this.pc); if (r.erreur) throw new Error(r.erreur); return r;
   }
   async ferme() { if (this.etat.cle) await this.app.plugins.disablePlugin('ton-618'); this.ecran(); }
 
   // ----- Lecture seule
   verrou() {
-    const V = this.app.vault, dit = () => { if (Date.now() - (this.vu || 0) > 4000) { this.vu = Date.now(); new Notice('This vault is read-only. New content arrives with updates.'); } };
-    for (const n of ECRITURES) { const avant = V[n]; if (typeof avant !== 'function') continue; V[n] = async () => { dit(); throw new Error('This vault is read-only.'); }; this.register(() => { V[n] = avant; }); }
+    const V = this.app.vault, dit = () => { if (Date.now() - (this.vu || 0) > 4000) { this.vu = Date.now(); new Notice(T('This vault is read-only. New content arrives with updates.', 'Ce coffre est en lecture seule. Le nouveau contenu arrive avec les mises à jour.')); } };
+    for (const n of ECRITURES) { const avant = V[n]; if (typeof avant !== 'function') continue; V[n] = async () => { dit(); throw new Error(T('This vault is read-only.', 'Ce coffre est en lecture seule.')); }; this.register(() => { V[n] = avant; }); }
     const plus = () => { clearTimeout(this.att); this.att = setTimeout(() => this.range(), 1500); };
     this.app.workspace.onLayoutReady(() => { for (const e of ['create', 'modify', 'delete', 'rename']) this.registerEvent(V.on(e, plus)); });
     for (const e of ['layout-change', 'active-leaf-change', 'file-open']) this.registerEvent(this.app.workspace.on(e, () => this.lecture()));
@@ -89,27 +108,46 @@ module.exports = class extends Plugin {
       for (const f of Object.keys(L)) if (!f.startsWith(conf) && !vus.has(f)) casses.add(f);
       if (sortis.length) {
         const vers = racine + ' - my files'; for (const f of sortis) { let c = path.join(vers, f), i = 1; const e = path.extname(f); while (fs.existsSync(c)) c = path.join(vers, f.slice(0, f.length - e.length) + ` (${++i})` + e); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.renameSync(path.join(racine, f), c); }
-        new Notice(`This vault is read-only. ${sortis.length} added file${sortis.length > 1 ? 's were' : ' was'} moved to the folder "${path.basename(vers)}", next to the vault.`, 10000);
+        new Notice(T(`This vault is read-only. ${sortis.length} added file${sortis.length > 1 ? 's were' : ' was'} moved to the folder "${path.basename(vers)}", next to the vault.`, `Ce coffre est en lecture seule. ${sortis.length} fichier${sortis.length > 1 ? 's ajoutés sont' : ' ajouté est'} maintenant dans le dossier « ${path.basename(vers)} », à côté du coffre.`), 10000);
       }
       if (casses.size) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
+      this.vides(racine);
     } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
   }
 
-  // ----- Mises à jour
+  vides(racine) { // retire les dossiers vides, comme ceux qui ont changé de nom ; un dossier qui contient quelque chose reste
+    const fs = require('fs'), path = require('path'), va = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && !(d === racine && e.name.startsWith('.'))) va(path.join(d, e.name)); if (d !== racine) try { fs.rmdirSync(d); } catch {} }; va(racine);
+  }
+
+  // ----- Mises à jour : le bouton en haut dit s'il y a du nouveau, et c'est l'acheteur qui décide
+  bouton() {
+    if (!this.ouvert) return;
+    const z = document.querySelector('.mod-root .workspace-tabs.mod-top-right-space>.workspace-tab-header-container') || document.querySelector('.mod-root .workspace-tab-header-container'); if (!z) return; let b = document.querySelector('.ton-maj');
+    if (!b) { b = createEl('button', { cls: 'ton-maj' }); b.onclick = () => this.demandeMaj(); } const l = z.querySelector('.ton-langue') || z.querySelector('.workspace-tab-header-tab-list'); if (b.parentElement !== z || b.nextElementSibling !== l) z.insertBefore(b, l);
+    const e = this.pose_ ? 'pose' : this.neuf ? 'neuf' : 'ajour', n = { pose: this.pose_ || '', neuf: T('Update', 'Mettre à jour'), ajour: T('Up to date', 'À jour') }[e], cle = e + n; if (b.dataset.cle === cle) return; b.dataset.cle = cle; b.dataset.etat = e; b.disabled = e === 'pose'; b.empty();
+    setIcon(b.createSpan(), { pose: 'loader-circle', neuf: 'download', ajour: 'circle-check' }[e]); b.createSpan({ text: n }); b.setAttribute('aria-label', { pose: T('Update in progress', 'Mise à jour en cours'), neuf: T('A new version of the vault is ready', 'Une nouvelle version du coffre est prête'), ajour: T('Your vault is up to date. Click to check again.', 'Ton coffre est à jour. Clique pour vérifier encore.') }[e]);
+  }
+  async controle() { // la clé est-elle toujours bonne, et y a-t-il une nouvelle version ?
+    if (this.maj) return; this.maj = true;
+    try { if (ADRESSE && (await demande('/check', { jeton: this.cle.cle })).bon === false) { this.etat.retire = true; await this.saveData(this.etat); this.ouvert = false; document.querySelector('.ton-maj')?.remove(); return await this.ferme(); } } catch (e) { console.warn('TON 618 Key', e.message); } finally { this.maj = false; }
+    await this.regarde();
+  }
+  async regarde() { try { const d = await this.derniere(); if (d) this.neuf = d.version > this.etat.version ? d : null; this.bouton(); return !!d; } catch (e) { console.warn('TON 618 Key', e.message); return false; } } // un fichier public : ne compte pas dans la limite de Cloudflare
+  async demandeMaj() {
+    if (this.pose_) return; const ok = this.neuf ? true : await this.regarde(); if (this.neuf) new Nouveau(this, this.neuf).open();
+    else new Notice(ok ? T('Your vault is up to date.', 'Ton coffre est à jour.') : T('Could not check for updates. Try again later.', 'Impossible de vérifier les mises à jour. Réessaie plus tard.'));
+  }
   async derniere() { // fiche signée par le vendeur, ou null si injoignable
     if (!ADRESSE) return null; const j = JSON.parse((await requestUrl({ url: `${ADRESSE}/version.json?t=${Date.now()}` })).text); if (!await signe(texte8(j.corps), b64(j.signature))) throw new Error('Update signature refused.'); return JSON.parse(j.corps);
   }
-  async miseAJour(dit) {
-    if (this.maj) return; this.maj = true;
+  async installe() {
+    const d = this.neuf; if (!d || this.pose_) return; const dit = x => { this.pose_ = x; this.bouton(); }; dit(T('Downloading…', 'Téléchargement…'));
     try {
-      if (ADRESSE && (await demande('/check', { jeton: this.cle.cle })).bon === false) { this.etat.retire = true; await this.saveData(this.etat); this.ouvert = false; return await this.ferme(); }
-      const d = await this.derniere(); if (!d) { if (dit) new Notice('Updates are not available yet.'); return; }
-      if (d.version <= this.etat.version) { if (dit) new Notice('Your vault is up to date.'); return; }
-      new Notice('New vault update. Downloading…'); const o = (await requestUrl({ url: `${ADRESSE}/${d.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== d.empreinte) throw new Error('The update is damaged.');
+      const o = (await requestUrl({ url: `${ADRESSE}/${d.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== d.empreinte) throw new Error('The update is damaged.');
       const p = await ouvre(o, this.cle.contenu); while (this.occupe) await sleep(200); this.occupe = true;
-      try { await this.pose(p, () => {}); await this.app.vault.adapter.writeBinary(this.manifest.dir + '/vault.ton', o); } finally { this.occupe = false; }
-      new Notice('Vault updated. Reloading…'); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1500);
-    } catch (e) { console.warn('TON 618 Key', e.message); if (dit) new Notice('Could not check for updates. Try again later.'); } finally { this.maj = false; }
+      try { await this.pose(p, (i, n) => dit(`${Math.round(i / n * 100)} %`)); await this.app.vault.adapter.writeBinary(this.manifest.dir + '/vault.ton', o); this.vides(this.app.vault.adapter.getBasePath()); } finally { this.occupe = false; }
+      this.neuf = null; dit(T('Reloading…', 'Rechargement…')); new Notice(T('Vault updated. Reloading…', 'Coffre à jour. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1500);
+    } catch (e) { console.warn('TON 618 Key', e.message); this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
   }
   async pose({ version, F }, dit) { // écrit ce qui a changé et retire ce qui n'est plus vendu
     const a = this.app.vault.adapter, avant = this.etat.fichiers || {}, L = {}; let n = 0;
@@ -118,10 +156,10 @@ module.exports = class extends Plugin {
     Object.assign(this.etat, { version, fichiers: L }); await this.saveData(this.etat);
   }
   async deverrouille(r, dit) {
-    const a = this.app.vault.adapter, f = this.manifest.dir + '/vault.ton'; if (!await a.exists(f)) throw new Error('The file vault.ton is missing. Download the vault again.');
+    const a = this.app.vault.adapter, f = this.manifest.dir + '/vault.ton'; if (!await a.exists(f)) throw new Error(T('The file vault.ton is missing. Download the vault again.', 'Le fichier vault.ton manque. Télécharge encore le coffre.'));
     const p = await ouvre(await a.readBinary(f), r.contenu), noms = new Set(p.F.map(x => x[0]));
-    if (!this.etat.cle && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.');
+    if (!this.etat.cle && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error(T('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.', "Ce dossier contient déjà d'autres notes. Ouvre le dossier du coffre téléchargé, sans rien y ajouter."));
     await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); delete this.etat.retire; await this.saveData(this.etat);
-    new Notice('Vault unlocked. Reloading…'); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
+    new Notice(T('Vault unlocked. Reloading…', 'Coffre ouvert. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
 };

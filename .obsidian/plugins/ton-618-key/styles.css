@@ -1,3 +1,9 @@
 .ton-cle textarea { width: 100%; resize: vertical; font-family: var(--font-monospace); font-size: var(--font-ui-small); }
 .ton-cle .ton-cle-etat { min-height: 1.5em; color: var(--text-muted); }
 .ton-cle .ton-cle-etat.erreur { color: var(--text-error); }
+.ton-cle-boutons { display: flex; gap: 8px; margin-top: 16px; } .ton-cle ul { margin: 0 0 12px; padding-left: 20px; } .ton-cle li { margin: 4px 0; }
+.workspace-tab-header-container .ton-maj { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin: auto 8px auto 0; padding: 0 10px; border: 1px solid rgba(167, 139, 250, .28); border-radius: 8px; background: rgba(16, 12, 32, .6); box-shadow: none; color: #b9b0dd; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-app-region: no-drag; }
+.ton-maj span:first-child { display: inline-flex; } .ton-maj svg { width: 14px; height: 14px; } .workspace-tab-header-container .ton-maj:hover { background: rgba(139, 92, 246, .22); color: #fff; } .ton-maj:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.workspace-tab-header-container .ton-maj[data-etat="neuf"] { background: #7c4df0; border-color: #9a78f7; color: #fff; } .workspace-tab-header-container .ton-maj[data-etat="neuf"]:hover { background: #8d62f7; }
+.workspace-tab-header-container .ton-maj:disabled { cursor: progress; opacity: 1; } @media (prefers-reduced-motion: no-preference) { .ton-maj[data-etat="pose"] svg { animation: ton-maj-tourne 1s linear infinite; } } @keyframes ton-maj-tourne { to { transform: rotate(360deg); } }
+@media (max-width: 950px) { .ton-maj span:last-child { display: none; } .workspace-tab-header-container .ton-maj { padding: 0 7px; } }

@@ -35,7 +35,8 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **One key, one Obsidian.** A key can be used once. After that, nobody else can use it.
 - **New computer?** On Discord, press **My license**, then **Reset key**. You get a new key and the old one stops working. You can do it once every 24 hours. If you cannot wait, open a ticket.
 - **Read-only.** You cannot add or change notes. Files added to the vault are moved to a folder next to it, never deleted.
-- **Updates are automatic.** You never need `git pull`. New content arrives when Obsidian is open and online. To check now, open the command palette and run **TON 618 Key: Check for vault updates**.
+- **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
+- **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
 - **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once.
 
 ## If something goes wrong
