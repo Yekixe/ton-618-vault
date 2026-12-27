@@ -10,7 +10,7 @@
 
 - A computer with Windows, macOS or Linux. The vault does not open on a phone.
 - The free Obsidian app: https://obsidian.md/download
-- Your Discord account, with a license from the TON 618 Vault server.
+- Your Discord account, with a license from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
 
 ## Install
 
@@ -24,8 +24,8 @@
    Keep the hidden `.obsidian` folder: the vault does not work without it.
 3. Open Obsidian. Choose **Open folder as vault** and select that folder.
 4. Obsidian asks if you trust the author. Choose **Trust author and enable plugins**. The key screen needs it.
-5. On Discord, open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
-6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. You need to be online for this step.
+5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
+6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. No key yet? The **Join the server** button on that screen opens the Discord server. You need to be online for this step.
 7. The vault opens and reloads by itself.
 
 Until you enter a valid key, the content stays encrypted and nobody can read it.

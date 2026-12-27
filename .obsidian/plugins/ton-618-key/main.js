@@ -1,5 +1,5 @@
 const { Plugin, Modal, Notice, MarkdownView, requestUrl, setIcon } = require('obsidian');
-const PUBLIQUE = '1hb02nf2OkWLhUz0WKktSec9MRhtyrTTTb7syngldbk', ADRESSE = 'https://ton618-vault.ton618-377922.workers.dev', DEBUT = 'TON618-';
+const PUBLIQUE = '1hb02nf2OkWLhUz0WKktSec9MRhtyrTTTb7syngldbk', ADRESSE = 'https://ton618-vault.ton618-377922.workers.dev', SERVEUR = 'https://discord.gg/j2gpm2B7XA', DEBUT = 'TON618-';
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 const enFr = () => document.body.hasClass('ton-fr') || !document.body.hasClass('ton-en') && localStorage.getItem('language') === 'fr', T = (en, fr) => enFr() ? fr : en; // la langue choisie dans le coffre, sinon celle d'Obsidian
@@ -70,6 +70,11 @@ class Ecran extends Modal {
       try { const r = await this.p.active(z.value); await this.p.deverrouille(r, (i, n) => e.setText(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`))); this.close(); }
       catch (x) { console.error('TON 618 Key', x); e.addClass('erreur'); e.setText(x.name === 'OperationError' ? T('This key was made for another version of the vault.', 'Cette clé a été faite pour une autre version du coffre.') : x.message); b.disabled = false; }
     };
+    if (SERVEUR.startsWith('https://')) { // pas encore de clé : le serveur Discord s'ouvre dans le navigateur
+      const d = c.createDiv('ton-cle-discord'), t = d.createDiv(); t.createEl('strong', { text: this.bloque ? T('Need your new key?', 'Besoin de ta nouvelle clé ?') : T('No key yet?', 'Pas encore de clé ?') });
+      t.createDiv({ text: T('Join this Discord server to get one.', 'Rejoins ce serveur Discord pour en avoir une.') });
+      const l = d.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, attr: { target: '_blank', rel: 'noopener', title: SERVEUR } }); setIcon(l.createSpan(), 'message-circle'); l.createSpan({ text: T('Join the server', 'Rejoindre le serveur') });
+    }
     b.onclick = va; z.onkeydown = x => { if (x.key === 'Enter') { x.preventDefault(); va(); } }; setTimeout(() => z.focus(), 50);
   }
   onClose() { this.contentEl.empty(); }
