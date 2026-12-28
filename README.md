@@ -34,7 +34,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 
 - **One key, one Obsidian.** A key can be used once. After that, nobody else can use it.
 - **New computer?** On Discord, press **My license**, then **Reset key**. You get a new key and the old one stops working. You can do it once every 24 hours. If you cannot wait, open a ticket.
-- **Read-only.** You cannot add or change notes. Files added to the vault are moved to a folder next to it, never deleted.
+- **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed notes are put back. Keep your own work in another folder.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
 - **The library.** After the first opening, the vault downloads about 14,000 more notes, sorted by subject: about 40 MB, once. The button at the top right shows the progress.

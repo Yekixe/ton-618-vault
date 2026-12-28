@@ -89,6 +89,7 @@ class Nouveau extends Modal { // ce qui change, puis un seul bouton
   }
   onClose() { this.contentEl.empty(); }
 }
+const HEURE = 3600e3, SYSTEME = /^(\.DS_Store|\._.*|desktop\.ini|Thumbs\.db)$/i; // fichiers que l'ordinateur pose tout seul
 const BIB = '08 - Library/', LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
 module.exports = class extends Plugin {
   async onload() {
@@ -97,8 +98,9 @@ module.exports = class extends Plugin {
     this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert) return false; if (!v) this.ecran(); return true; } });
     this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert) return false; if (!v) this.demandeMaj(); return true; } });
     if (this.ouvert) {
-      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.remarque(); await this.range(); await this.controle(); });
-      this.registerInterval(window.setInterval(() => this.controle(), 10 * 60e3)); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
+      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.remarque(); await this.caches(); await this.range(); await this.controle(); });
+      this.registerInterval(window.setInterval(() => this.controle(), HEURE)); this.registerInterval(window.setInterval(() => this.regarde(), 10 * 60e3)); // la clé : une requête par heure. La version : un fichier public, qui ne compte pas
+      this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3)); this.registerDomEvent(window, 'focus', () => this.caches()); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture')); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
     }
     this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
     this.app.workspace.onLayoutReady(() => this.ferme()); // coffre neuf, copié ailleurs ou clé remplacée
@@ -112,7 +114,7 @@ module.exports = class extends Plugin {
 
   // ----- Lecture seule
   verrou() {
-    const V = this.app.vault, dit = () => { if (Date.now() - (this.vu || 0) > 4000) { this.vu = Date.now(); new Notice(T('This vault is read-only. New content arrives with updates.', 'Ce coffre est en lecture seule. Le nouveau contenu arrive avec les mises à jour.')); } };
+    const V = this.app.vault, dit = () => { if (Date.now() - (this.vu || 0) > 4000) { this.vu = Date.now(); new Notice(T('Adding or changing anything in this vault is not allowed. New content only comes with the official updates.', 'Il est interdit d’ajouter ou de changer quoi que ce soit dans ce coffre. Le nouveau contenu arrive seulement avec les mises à jour officielles.')); } };
     for (const n of ECRITURES) { const avant = V[n]; if (typeof avant !== 'function') continue; V[n] = async () => { dit(); throw new Error(T('This vault is read-only.', 'Ce coffre est en lecture seule.')); }; this.register(() => { V[n] = avant; }); }
     const plus = () => { clearTimeout(this.att); this.att = setTimeout(() => this.range(), 1500); };
     this.app.workspace.onLayoutReady(() => { for (const e of ['create', 'modify', 'delete', 'rename']) this.registerEvent(V.on(e, plus)); });
@@ -124,17 +126,39 @@ module.exports = class extends Plugin {
     if (this.etat.marque === MARQUE || this.occupe) return; this.occupe = true; try { await this.pose(await this.paquet(), () => {}); } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
   }
   async ecrit(c, x) { const a = this.app.vault.adapter, d = c.split('/').slice(0, -1); for (let i = 1; i <= d.length; i++) { const p = d.slice(0, i).join('/'); if (!await a.exists(p)) await a.mkdir(p); } await a.writeBinary(c, x.slice().buffer); }
+  dehors(L) { // sort du coffre, sans jamais effacer : tout va dans le dossier voisin « … - my files »
+    if (!L.length) return; const fs = require('fs'), path = require('path'), racine = this.app.vault.adapter.getBasePath(), vers = racine + ' - my files';
+    for (const f of L) { const e = path.extname(f); let c = path.join(vers, f), i = 1; while (fs.existsSync(c)) c = path.join(vers, f.slice(0, f.length - e.length) + ` (${++i})` + e); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.renameSync(path.join(racine, f), c); }
+    new Notice(T(`Adding anything to this vault is not allowed. ${L.length} added item${L.length > 1 ? 's were' : ' was'} moved to the folder "${path.basename(vers)}", next to the vault.`, `Il est interdit d'ajouter quoi que ce soit dans ce coffre. ${L.length} élément${L.length > 1 ? 's ajoutés sont' : ' ajouté est'} maintenant dans le dossier « ${path.basename(vers)} », à côté du coffre.`), 10000);
+  }
+  async caches() { // dossiers cachés, autres plugins, thèmes et snippets : Obsidian ne les annonce pas. Tout se passe sur l'ordinateur, sans aucune requête
+    if (this.occupe || !this.ouvert || !this.etat.fichiers) return; this.occupe = true;
+    try {
+      const fs = require('fs'), path = require('path'), racine = this.app.vault.adapter.getBasePath(), C = this.app.vault.configDir, L = this.etat.fichiers, X = [], va = d => { try { return fs.readdirSync(path.join(racine, d), { withFileTypes: true }).filter(e => !SYSTEME.test(e.name)); } catch { return []; } };
+      for (const e of va('')) if (e.name.startsWith('.') && ![C, '.git', '.github', '.gitattributes', '.claude'].includes(e.name)) X.push(e.name);
+      for (const e of va('.claude')) if (e.name !== 'settings.local.json' && L['.claude/' + e.name] === undefined) X.push('.claude/' + e.name); // les autorisations de Claude Code restent, rien d'autre
+      for (const e of va('.github')) if (e.name !== 'ton618.jpg') X.push('.github/' + e.name);
+      for (const e of va(C)) if (e.isDirectory() ? !['plugins', 'themes', 'snippets'].includes(e.name) : !/\.json$/.test(e.name)) X.push(`${C}/${e.name}`);
+      for (const e of va(C + '/themes')) X.push(`${C}/themes/${e.name}`);
+      for (const e of va(C + '/snippets')) if (L[`${C}/snippets/${e.name}`] === undefined) X.push(`${C}/snippets/${e.name}`);
+      for (const e of va(C + '/plugins')) {
+        const d = `${C}/plugins/${e.name}`; if (!['ton-618', 'ton-618-key'].includes(e.name)) { let id = e.name; try { id = JSON.parse(fs.readFileSync(path.join(racine, d, 'manifest.json'), 'utf8')).id || id; } catch {} try { await this.app.plugins.disablePluginAndSave(id); } catch {} X.push(d); continue; }
+        for (const f of va(d)) if (L[`${d}/${f.name}`] === undefined && f.name !== 'data.json' && !(e.name === 'ton-618-key' && /^(vault|library-\d+)\.ton$/.test(f.name)) && !Object.keys(L).some(x => x.startsWith(`${d}/${f.name}/`))) X.push(`${d}/${f.name}`);
+      }
+      const regle = '.claude/settings.json'; let abime = false; if (L[regle]) try { abime = await empreinte(new Uint8Array(fs.readFileSync(path.join(racine, regle)))) !== L[regle]; } catch { abime = true; }
+      if (abime) { const { F } = await this.paquet(), x = F.find(([c]) => c === regle); if (x) await this.ecrit(...x); } // le réglage qui interdit à Claude d'écrire revient tout de suite
+      if (X.some(x => x.startsWith(C + '/themes/'))) try { this.app.customCss.setTheme(''); } catch {}
+      this.dehors(X);
+    } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
+  }
   async range() { // sort les fichiers ajoutés et remet les notes changées
     if (this.occupe || !this.ouvert) return; this.occupe = true;
     try {
       const B = this.etat.biblio?.fichiers || {}, L = { ...this.etat.fichiers, ...B }, a = this.app.vault.adapter, fs = require('fs'), path = require('path'), racine = a.getBasePath(), casses = new Set(), sortis = []; const conf = this.app.vault.configDir + '/';
-      const vus = new Set(); const va = async d => { const r = await a.list(d || '/'); for (const f of r.files) if (!f.split('/').some(x => x.startsWith('.'))) vus.add(f); for (const x of r.folders) if (!x.split('/').pop().startsWith('.')) await va(x); }; await va('');
-      for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !(this.etat.biblioEnCours && f.startsWith(BIB))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
-      for (const f of Object.keys(L)) if (!f.startsWith(conf) && !vus.has(f)) casses.add(f);
-      if (sortis.length) {
-        const vers = racine + ' - my files'; for (const f of sortis) { let c = path.join(vers, f), i = 1; const e = path.extname(f); while (fs.existsSync(c)) c = path.join(vers, f.slice(0, f.length - e.length) + ` (${++i})` + e); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.renameSync(path.join(racine, f), c); }
-        new Notice(T(`This vault is read-only. ${sortis.length} added file${sortis.length > 1 ? 's were' : ' was'} moved to the folder "${path.basename(vers)}", next to the vault.`, `Ce coffre est en lecture seule. ${sortis.length} fichier${sortis.length > 1 ? 's ajoutés sont' : ' ajouté est'} maintenant dans le dossier « ${path.basename(vers)} », à côté du coffre.`), 10000);
-      }
+      const vus = new Set(); const va = async d => { const r = await a.list(d || '/'), pt = x => x.split('/').pop().startsWith('.'); for (const f of r.files) if (!pt(f)) vus.add(f); else if (d && !SYSTEME.test(f.split('/').pop())) sortis.push(f); for (const x of r.folders) if (!pt(x)) await va(x); else if (d) sortis.push(x); }; await va('');
+      for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !SYSTEME.test(f.split('/').pop()) && !(this.etat.biblioEnCours && f.startsWith(BIB))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
+      for (const f of Object.keys(L)) if (!f.startsWith(conf) && !f.startsWith('.')) { if (!vus.has(f) && !SYSTEME.test(f.split('/').pop())) casses.add(f); } else if ((f.startsWith('.claude/') || /^(plugins|snippets)\//.test(f.slice(conf.length))) && f !== conf + 'plugins/ton-618/data.json') { const p = path.join(racine, f); if (!fs.existsSync(p) || await empreinte(new Uint8Array(fs.readFileSync(p))) !== L[f]) casses.add(f); }
+      this.dehors(sortis);
       if ([...casses].some(c => B[c] === undefined)) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
       if ([...casses].some(c => B[c] !== undefined)) for (let i = 1; i <= this.etat.biblio.parties; i++) { const { F } = await this.partie(await a.readBinary(this.manifest.dir + `/library-${i}.ton`)); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
       this.vides(racine);
