@@ -115,12 +115,20 @@ module.exports = class extends Plugin {
     this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert && !this.essai) return false; if (!v) this.essai ? new Ecran(this, false).open() : this.ecran(); return true; } });
     this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert || this.essai) return false; if (!v) this.demandeMaj(); return true; } });
     if (this.ouvert) {
-      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.remarque(); await this.caches(); await this.range(); await this.controle(); });
+      this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); this.direct(this.etat.cle.replace(/\s+/g, '')); await this.remarque(); await this.caches(); await this.range(); await this.controle(); });
       this.registerInterval(window.setInterval(() => this.controle(), HEURE)); this.registerInterval(window.setInterval(() => this.regarde(), 10 * 60e3)); // la clé : une requête par heure. La version : un fichier public, qui ne compte pas
       this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3)); this.registerDomEvent(window, 'focus', () => this.caches()); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture')); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
     }
     this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.essai ? new Visite(this).open() : this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
     this.app.workspace.onLayoutReady(() => this.etat.essai ? this.visite() : this.ferme()); // coffre neuf, copié ailleurs ou clé remplacée
+  }
+  direct(passe) { // une connexion ouverte pendant que le coffre l'est : elle sert seulement à compter les coffres ouverts. Sans elle, tout marche pareil
+    let w, att, rate = 0, vu = 0, fini = false; const va = () => {
+      clearTimeout(att); if (fini || w && w.readyState < 2) return; try { w = new WebSocket(ADRESSE.replace(/^http/, 'ws') + '/direct', ['ton618-vault', passe]); } catch { return; } const moi = w; vu = Date.now();
+      moi.onopen = () => { rate = 0; vu = Date.now(); }; moi.onmessage = () => { vu = Date.now(); }; moi.onclose = () => { if (!fini && moi === w) att = setTimeout(va, Math.min(5e3 * 2 ** rate++, HEURE) * (1 + Math.random())); };
+    };
+    const n = window.setInterval(() => { if (w?.readyState !== 1) return; if (Date.now() - vu > 5 * 60e3) { const v = w; w = null; v.close(); va(); } else w.send('p'); }, 2 * 60e3), retour = () => { rate = 0; va(); };
+    window.addEventListener('online', retour); this.coupe = () => { fini = true; clearTimeout(att); clearInterval(n); window.removeEventListener('online', retour); w?.close(); }; this.register(this.coupe); va();
   }
   ecran() { new Ecran(this, !!this.etat.cle, this.etat.essaiFini).open(); }
 
@@ -133,11 +141,11 @@ module.exports = class extends Plugin {
     for (const e of ['layout-change', 'ton-618:langue']) this.registerEvent(this.app.workspace.on(e, () => this.bouton())); this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3));
     this.registerInterval(window.setInterval(() => { const r = this.essai.fin - performance.now(); if (r <= 0) this.finVisite('temps'); else if (r < 5 * 60e3 && !this.essai.dit) { this.essai.dit = true; new Notice(T('Your free trial ends soon. To keep the vault, open #how-to-buy on our Discord server.', 'Ton essai gratuit se termine bientôt. Pour garder le coffre, ouvre #how-to-buy sur notre serveur Discord.'), 15000); } }, 1000));
     this.registerInterval(window.setInterval(async () => { try { const d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); d.essai ? this.compte(d.essai.reste) : this.finVisite(d.fini || 'temps'); } catch {} }, 10 * 60e3)); // en veille ou hors ligne : le compte local continue
-    await this.caches(); await this.range();
+    this.direct(`${this.etat.essai.cle.trim()}.${this.pc.code}`); await this.caches(); await this.range();
   }
   compte(s) { this.essai = { ...this.essai, fin: performance.now() + s * 1000 }; }
   async finVisite(raison) { // retire seulement les fichiers que l'essai avait posés
-    if (this.finie) return; this.finie = true; this.ouvert = false; for (let i = 0; this.occupe && i < 100; i++) await sleep(200); this.occupe = true; new Notice(T('Your free trial is over. Thank you for the visit!', 'Ton essai gratuit est terminé. Merci de ta visite !'), 8000);
+    if (this.finie) return; this.finie = true; this.coupe?.(); this.ouvert = false; for (let i = 0; this.occupe && i < 100; i++) await sleep(200); this.occupe = true; new Notice(T('Your free trial is over. Thank you for the visit!', 'Ton essai gratuit est terminé. Merci de ta visite !'), 8000);
     const fs = require('fs'), path = require('path'), racine = this.app.vault.adapter.getBasePath(), C = this.app.vault.configDir; try { await this.app.plugins.disablePluginAndSave('ton-618'); } catch {}
     this.app.workspace.iterateAllLeaves(l => { if (l.getRoot() === this.app.workspace.rootSplit) setTimeout(() => l.detach(), 0); }); await sleep(300);
     for (const c of Object.keys(this.etat.fichiers || {})) if (![`${C}/community-plugins.json`, ...LIBRES].includes(c) && !c.startsWith(this.manifest.dir + '/')) try { fs.rmSync(path.join(racine, c), { force: true }); } catch (e) { console.warn('TON 618 Key', e.message); }

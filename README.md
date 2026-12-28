@@ -47,7 +47,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
 - **The library.** After the first opening, the vault downloads about 14,000 more notes, sorted by subject, and the pictures of the gallery: about 60 MB, once. The button at the top right shows the progress.
-- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once. During a free trial, it sends them again about every 10 minutes, to check that the trial is still running and that you are still a member of the Discord server.
+- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name. During a free trial, it sends them again about every 10 minutes, to check that the trial is still running and that you are still a member of the Discord server.
 
 ## If something goes wrong
 
