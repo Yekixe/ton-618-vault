@@ -90,7 +90,7 @@ class Nouveau extends Modal { // ce qui change, puis un seul bouton
   onClose() { this.contentEl.empty(); }
 }
 const HEURE = 3600e3, SYSTEME = /^(\.DS_Store|\._.*|desktop\.ini|Thumbs\.db)$/i; // fichiers que l'ordinateur pose tout seul
-const BIB = '08 - Library/', LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
+const BIB = '08 - Library/', PLUS = [BIB, '07 - Images/'], enPlus = c => PLUS.some(d => c.startsWith(d)),  LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
 module.exports = class extends Plugin {
   async onload() {
     this.etat = await this.loadData() || {}; this.pc = await installation(); const r = this.etat.cle ? await lit(this.etat.cle, this.pc) : null;
@@ -156,7 +156,7 @@ module.exports = class extends Plugin {
     try {
       const B = this.etat.biblio?.fichiers || {}, L = { ...this.etat.fichiers, ...B }, a = this.app.vault.adapter, fs = require('fs'), path = require('path'), racine = a.getBasePath(), casses = new Set(), sortis = []; const conf = this.app.vault.configDir + '/';
       const vus = new Set(); const va = async d => { const r = await a.list(d || '/'), pt = x => x.split('/').pop().startsWith('.'); for (const f of r.files) if (!pt(f)) vus.add(f); else if (d && !SYSTEME.test(f.split('/').pop())) sortis.push(f); for (const x of r.folders) if (!pt(x)) await va(x); else if (d) sortis.push(x); }; await va('');
-      for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !SYSTEME.test(f.split('/').pop()) && !(this.etat.biblioEnCours && f.startsWith(BIB))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
+      for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !SYSTEME.test(f.split('/').pop()) && !(this.etat.biblioEnCours && enPlus(f))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
       for (const f of Object.keys(L)) if (!f.startsWith(conf) && !f.startsWith('.')) { if (!vus.has(f) && !SYSTEME.test(f.split('/').pop())) casses.add(f); } else if ((f.startsWith('.claude/') || /^(plugins|snippets)\//.test(f.slice(conf.length))) && f !== conf + 'plugins/ton-618/data.json') { const p = path.join(racine, f); if (!fs.existsSync(p) || await empreinte(new Uint8Array(fs.readFileSync(p))) !== L[f]) casses.add(f); }
       this.dehors(sortis);
       if ([...casses].some(c => B[c] === undefined)) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
@@ -200,24 +200,26 @@ module.exports = class extends Plugin {
     } catch (e) { console.warn('TON 618 Key', e.message); this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
   }
   // ----- La bibliothèque : un deuxième paquet, trop gros pour le premier. Elle arrive toute seule, une fois le coffre à jour
-  async partie(o) { const { F } = await ouvre(o, this.cle.contenu, true); if (F.some(([c]) => !c.startsWith(BIB))) throw new Error('The library file is damaged.'); return marquee({ F }, this.cle.id); }
+  async partie(o) { const { F } = await ouvre(o, this.cle.contenu, true); if (F.some(([c]) => !enPlus(c))) throw new Error('The library file is damaged.'); return marquee({ F }, this.cle.id); }
   async biblio(B) {
     if (!B || this.etat.biblio?.empreinte === B.empreinte || this.pose_ || (this.rates || 0) > 2) return; const N = T('Library', 'Bibliothèque'), dit = x => { this.pose_ = `${N} ${x}`; this.bouton(); }; dit('…');
     try {
-      const fs = require('fs'), path = require('path'), a = this.app.vault.adapter, racine = a.getBasePath(), O = []; // tout est téléchargé et contrôlé avant d'écrire la première note
-      for (const [i, p] of B.parties.entries()) { dit(`${i + 1}/${B.parties.length}`); const o = (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error('The library is damaged.'); O.push(o); }
+      const fs = require('fs'), path = require('path'), a = this.app.vault.adapter, racine = a.getBasePath(), O = [], G = new Map(), avantN = Object.keys(this.etat.biblio?.fichiers || {}).filter(c => c.endsWith('.md')).length;
+      for (let i = 1; await a.exists(this.manifest.dir + `/library-${i}.ton`); i++) { const o = await a.readBinary(this.manifest.dir + `/library-${i}.ton`); G.set(hex(await sha(o)), o); } // une partie déjà là n'est pas téléchargée ni réécrite
+      // tout est téléchargé et contrôlé avant d'écrire la première note
+      for (const [i, p] of B.parties.entries()) { dit(`${i + 1}/${B.parties.length}`); const o = G.get(p.empreinte) || (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error('The library is damaged.'); O.push(o); }
       while (this.occupe) await sleep(200); this.occupe = true;
       try {
         const avant = this.etat.biblio?.fichiers || {}, L = {}, faits = new Set(); let n = 0; this.etat.biblioEnCours = true; await this.saveData(this.etat);
-        for (const o of O) { const { F } = await this.partie(o); for (let i = 0; i < F.length; i += 40) {
-          await Promise.all(F.slice(i, i + 40).map(async ([c, x]) => { const f = path.join(racine, c), d = path.dirname(f); if (!faits.has(d)) { fs.mkdirSync(d, { recursive: true }); faits.add(d); } await fs.promises.writeFile(f, x); L[c] = x.length; }));
+        for (const [k, o] of O.entries()) { const { F } = await this.partie(o), deja = G.has(B.parties[k].empreinte); for (let i = 0; i < F.length; i += 40) {
+          await Promise.all(F.slice(i, i + 40).map(async ([c, x]) => { const f = path.join(racine, c), d = path.dirname(f); if (!faits.has(d)) { fs.mkdirSync(d, { recursive: true }); faits.add(d); } if (!deja || avant[c] !== x.length || !fs.existsSync(f)) await fs.promises.writeFile(f, x); L[c] = x.length; }));
           n += Math.min(40, F.length - i); if (i % 400 === 0) { dit(`${Math.round(n / B.fichiers * 100)} %`); await sleep(5); } // laisse Obsidian respirer
         } }
         for (const c of Object.keys(avant)) if (L[c] === undefined && await a.exists(c)) await a.remove(c);
         for (const [i, o] of O.entries()) await a.writeBinary(this.manifest.dir + `/library-${i + 1}.ton`, o); for (let i = O.length + 1; await a.exists(this.manifest.dir + `/library-${i}.ton`); i++) await a.remove(this.manifest.dir + `/library-${i}.ton`);
         this.etat.biblio = { empreinte: B.empreinte, parties: O.length, fichiers: L }; delete this.etat.biblioEnCours; await this.saveData(this.etat); this.vides(racine);
       } finally { this.occupe = false; }
-      this.rates = 0; new Notice(T(`The library is ready: ${B.notes.toLocaleString('en')} notes, sorted by subject. Obsidian reads them once, it can take a minute.`, `La bibliothèque est prête : ${B.notes.toLocaleString('fr')} notes, rangées par sujet. Obsidian les lit une fois, ça peut prendre une minute.`), 12000);
+      this.rates = 0; new Notice(avantN === B.notes ? T('The new pictures and videos are ready.', 'Les nouvelles images et vidéos sont prêtes.') : T(`The library is ready: ${B.notes.toLocaleString('en')} notes, sorted by subject. Obsidian reads them once, it can take a minute.`, `La bibliothèque est prête : ${B.notes.toLocaleString('fr')} notes, rangées par sujet. Obsidian les lit une fois, ça peut prendre une minute.`), 12000);
     } catch (e) { this.rates = (this.rates || 0) + 1; console.warn('TON 618 Key', e.message); } finally { this.pose_ = null; this.bouton(); } // sinon, nouvel essai au prochain contrôle
   }
   async pose({ version, F }, dit) { // écrit ce qui a changé et retire ce qui n'est plus vendu
