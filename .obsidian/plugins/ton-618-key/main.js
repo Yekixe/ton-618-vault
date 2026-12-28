@@ -15,6 +15,11 @@ async function installation() { // numéro au hasard gardé par Obsidian, hors d
 const ERREURS = {
   invalid: () => T('This key is not valid. Copy the whole key and try again.', "Cette clé n'est pas valable. Copie la clé en entier et réessaie."),
   used: () => T('This key was already used. Press Reset key on Discord to get a new one.', 'Cette clé a déjà servi. Appuie sur Reset key sur Discord pour en avoir une nouvelle.'),
+  membre: () => T('You are not in our Discord server yet. Join it, then press Unlock again.', 'Tu n’es pas encore dans notre serveur Discord. Rejoins-le, puis appuie encore sur Ouvrir.'),
+  fini: () => T('This free trial is over. To come back, get the full vault on Discord.', 'Cet essai gratuit est terminé. Pour revenir, prends le coffre complet sur Discord.'),
+  deja: () => T('A free trial was already used in this Obsidian.', 'Un essai gratuit a déjà servi dans cet Obsidian.'),
+  ferme: () => T('The free trial is closed for now.', 'L’essai gratuit est fermé pour le moment.'),
+  service: () => T('Discord does not answer. Try again in a minute.', 'Discord ne répond pas. Réessaie dans une minute.'),
   replaced: () => T('This key was replaced by a reset. Use your new key from Discord.', 'Cette clé a été remplacée. Utilise ta nouvelle clé, sur Discord.')
 };
 async function demande(route, corps) { return JSON.parse((await requestUrl({ url: ADRESSE + route, method: 'POST', contentType: 'application/json', body: JSON.stringify(corps) })).text); }
@@ -58,24 +63,36 @@ function marque(t, id) { // seulement entre %%en%% ou %%fr%% : le contenu des sk
 const marquee = (p, id) => { const d = new TextDecoder(), e = new TextEncoder(); p.F = p.F.map(([c, x]) => c.endsWith('.md') ? [c, e.encode(marque(d.decode(x), id))] : [c, x]); return p; }; // la copie porte la licence de son acheteur, comme le dit le README
 
 class Ecran extends Modal {
-  constructor(p, bloque) { super(p.app); this.p = p; this.bloque = bloque; }
+  constructor(p, bloque, fin) { super(p.app); this.p = p; this.bloque = bloque; this.fin = fin; } // fin : pourquoi l'essai gratuit s'est arrêté
   onOpen() {
-    const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('Unlock your vault', 'Ouvre ton coffre'));
+    const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(this.fin === 'temps' ? T('Your free trial is over', 'Ton essai gratuit est terminé') : this.fin === 'membre' ? T('Your free trial is paused', 'Ton essai gratuit est en pause') : this.fin === 'reseau' ? T('Connect to continue', 'Connecte-toi pour continuer') : T('Unlock your vault', 'Ouvre ton coffre'));
+    if (this.fin) c.createEl('p', { cls: 'ton-cle-fin', text: { temps: T('Thank you for the visit! To keep everything, with all the skills, the library and every update, open #how-to-buy on our Discord server. Then paste your key here.', 'Merci de ta visite ! Pour tout garder, avec tous les skills, la bibliothèque et chaque mise à jour, ouvre #how-to-buy sur notre serveur Discord. Ensuite, colle ta clé ici.'), membre: T('The free trial is for members of our Discord server. Join it again, then paste the same trial key.', 'L’essai gratuit est réservé aux membres de notre serveur Discord. Reviens dessus, puis colle la même clé d’essai.'), reseau: T('The free trial needs an internet connection. Check it, then reopen the vault.', 'L’essai gratuit a besoin d’internet. Vérifie ta connexion, puis rouvre le coffre.') }[this.fin] });
     if (this.bloque) c.createEl('p', { cls: 'ton-cle-etat erreur', text: T('This vault needs a new key. The last one was reset, or it is active in another Obsidian.', 'Ce coffre a besoin d’une nouvelle clé. La dernière a été remplacée, ou elle sert dans un autre Obsidian.') });
-    c.createEl('p', { text: T('Paste the key you received on Discord. To see it again, open How to buy and press My license.', 'Colle la clé reçue sur Discord. Pour la revoir, ouvre How to buy et appuie sur My license.') });
+    if (!this.fin) c.createEl('p', { text: T('Paste the key you received on Discord. To see it again, open How to buy and press My license.', 'Colle la clé reçue sur Discord. Pour la revoir, ouvre How to buy et appuie sur My license.') });
     const z = c.createEl('textarea', { attr: { placeholder: 'TON618-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', 'aria-label': T('Your key', 'Ta clé'), spellcheck: 'false', rows: '2' } });
     const e = c.createEl('p', { cls: 'ton-cle-etat', attr: { role: 'status' } }), b = c.createEl('button', { cls: 'mod-cta', text: T('Unlock', 'Ouvrir') });
     const va = async () => {
       if (b.disabled || !z.value.trim()) return; b.disabled = true; e.removeClass('erreur'); e.setText(T('Checking your key…', 'Je vérifie ta clé…'));
-      try { const r = await this.p.active(z.value); await this.p.deverrouille(r, (i, n) => e.setText(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`))); this.close(); }
+      try { const r = await this.p.active(z.value); if (r.visite) { await this.p.commence(r.visite.essai, r.visite.parties, z.value.trim(), x => e.setText(x)); return this.close(); } await this.p.deverrouille(r, (i, n) => e.setText(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`))); this.close(); }
       catch (x) { console.error('TON 618 Key', x); e.addClass('erreur'); e.setText(x.name === 'OperationError' ? T('This key was made for another version of the vault.', 'Cette clé a été faite pour une autre version du coffre.') : x.message); b.disabled = false; }
     };
     if (SERVEUR.startsWith('https://')) { // pas encore de clé : le serveur Discord s'ouvre dans le navigateur
-      const d = c.createDiv('ton-cle-discord'), t = d.createDiv(); t.createEl('strong', { text: this.bloque ? T('Need your new key?', 'Besoin de ta nouvelle clé ?') : T('No key yet?', 'Pas encore de clé ?') });
-      t.createDiv({ text: T('Join this Discord server to get one.', 'Rejoins ce serveur Discord pour en avoir une.') });
+      const d = c.createDiv('ton-cle-discord'), t = d.createDiv(); t.createEl('strong', { text: this.bloque ? T('Need your new key?', 'Besoin de ta nouvelle clé ?') : this.fin ? T('Our Discord server', 'Notre serveur Discord') : T('Try the vault for free', 'Essaie le coffre gratuitement') });
+      if (this.bloque || this.fin) t.createDiv({ text: T('Everything happens there.', 'Tout se passe là-bas.') });
+      else { const o = t.createEl('ol'); for (const x of enFr() ? ['Rejoins notre serveur Discord.', 'Ouvre le salon #free-trial.', 'Appuie sur le bouton Free trial.', 'Colle ta clé d’essai ici.'] : ['Join our Discord server.', 'Open the #free-trial channel.', 'Press the Free trial button.', 'Paste your trial key here.']) o.createEl('li', { text: x }); }
       const l = d.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, attr: { target: '_blank', rel: 'noopener', title: SERVEUR } }); setIcon(l.createSpan(), 'message-circle'); l.createSpan({ text: T('Join the server', 'Rejoindre le serveur') });
     }
     b.onclick = va; z.onkeydown = x => { if (x.key === 'Enter') { x.preventDefault(); va(); } }; setTimeout(() => z.focus(), 50);
+  }
+  onClose() { this.contentEl.empty(); }
+}
+class Visite extends Modal { // pendant l'essai : acheter, ou entrer sa clé
+  constructor(p) { super(p.app); this.p = p; }
+  onOpen() {
+    const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('You are on a free trial', 'Tu es en essai gratuit'));
+    c.createEl('p', { text: T('Enjoy the visit! It lasts for a limited time. The full vault opens every skill, the library of 14,292 notes and all the updates.', 'Profite de la visite ! Elle dure un temps limité. Le coffre complet ouvre tous les skills, la bibliothèque de 14 292 notes et toutes les mises à jour.') });
+    c.createEl('p', { cls: 'ton-cle-etat', text: T('To get it: open #how-to-buy on our Discord server and press Buy the vault.', 'Pour l’avoir : ouvre #how-to-buy sur notre serveur Discord et appuie sur Buy the vault.') });
+    const z = c.createDiv('ton-cle-boutons'); if (SERVEUR.startsWith('https://')) z.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, text: T('Open Discord', 'Ouvrir Discord'), attr: { target: '_blank', rel: 'noopener' } }); const b = z.createEl('button', { text: T('I have my key', 'J’ai ma clé') }); b.onclick = () => { this.close(); new Ecran(this.p, false).open(); };
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -95,20 +112,50 @@ module.exports = class extends Plugin {
   async onload() {
     this.etat = await this.loadData() || {}; this.pc = await installation(); const r = this.etat.cle ? await lit(this.etat.cle, this.pc) : null;
     this.ouvert = !!r && !r.erreur && !this.etat.retire; if (this.ouvert) this.cle = r;
-    this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert) return false; if (!v) this.ecran(); return true; } });
-    this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert) return false; if (!v) this.demandeMaj(); return true; } });
+    this.addCommand({ id: 'unlock', name: T('Enter my key', 'Entrer ma clé'), checkCallback: v => { if (this.ouvert && !this.essai) return false; if (!v) this.essai ? new Ecran(this, false).open() : this.ecran(); return true; } });
+    this.addCommand({ id: 'update', name: T('Update the vault', 'Mettre à jour le coffre'), checkCallback: v => { if (!this.ouvert || this.essai) return false; if (!v) this.demandeMaj(); return true; } });
     if (this.ouvert) {
       this.verrou(); this.app.workspace.onLayoutReady(async () => { this.lecture(); this.bouton(); await this.remarque(); await this.caches(); await this.range(); await this.controle(); });
       this.registerInterval(window.setInterval(() => this.controle(), HEURE)); this.registerInterval(window.setInterval(() => this.regarde(), 10 * 60e3)); // la clé : une requête par heure. La version : un fichier public, qui ne compte pas
       this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3)); this.registerDomEvent(window, 'focus', () => this.caches()); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture')); this.registerEvent(this.app.workspace.on('layout-change', () => this.bouton())); this.registerEvent(this.app.workspace.on('ton-618:langue', () => this.bouton())); this.register(() => document.querySelector('.ton-maj')?.remove()); return;
     }
-    this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
-    this.app.workspace.onLayoutReady(() => this.ferme()); // coffre neuf, copié ailleurs ou clé remplacée
+    this.addRibbonIcon('key-round', T('Enter my key', 'Entrer ma clé'), () => this.essai ? new Visite(this).open() : this.ouvert ? new Notice(T('This vault is already unlocked.', 'Ce coffre est déjà ouvert.')) : this.ecran());
+    this.app.workspace.onLayoutReady(() => this.etat.essai ? this.visite() : this.ferme()); // coffre neuf, copié ailleurs ou clé remplacée
   }
-  ecran() { new Ecran(this, !!this.etat.cle).open(); }
+  ecran() { new Ecran(this, !!this.etat.cle, this.etat.essaiFini).open(); }
+
+  // ----- Essai gratuit : l'heure et la présence sur le serveur Discord sont vérifiées en ligne, jamais avec l'horloge de l'ordinateur
+  async visite() {
+    let d; for (let i = 0; i < 3 && !d; i++) try { d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); } catch { await sleep(1500); }
+    if (!d) { await this.app.plugins.disablePlugin('ton-618'); return new Ecran(this, false, 'reseau').open(); } if (!d.essai) return this.finVisite(d.fini || 'temps');
+    this.ouvert = true; this.cle = { contenu: b64(d.essai.cle), id: d.essai.id }; this.compte(d.essai.reste); if (!this.app.plugins.plugins['ton-618']) try { await this.app.plugins.enablePlugin('ton-618'); } catch {}
+    this.verrou(); this.lecture(); this.bouton(); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture')); this.register(() => document.querySelector('.ton-maj')?.remove());
+    for (const e of ['layout-change', 'ton-618:langue']) this.registerEvent(this.app.workspace.on(e, () => this.bouton())); this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3));
+    this.registerInterval(window.setInterval(() => { const r = this.essai.fin - performance.now(); if (r <= 0) this.finVisite('temps'); else if (r < 5 * 60e3 && !this.essai.dit) { this.essai.dit = true; new Notice(T('Your free trial ends soon. To keep the vault, open #how-to-buy on our Discord server.', 'Ton essai gratuit se termine bientôt. Pour garder le coffre, ouvre #how-to-buy sur notre serveur Discord.'), 15000); } }, 1000));
+    this.registerInterval(window.setInterval(async () => { try { const d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); d.essai ? this.compte(d.essai.reste) : this.finVisite(d.fini || 'temps'); } catch {} }, 10 * 60e3)); // en veille ou hors ligne : le compte local continue
+    await this.caches(); await this.range();
+  }
+  compte(s) { this.essai = { ...this.essai, fin: performance.now() + s * 1000 }; }
+  async finVisite(raison) { // retire seulement les fichiers que l'essai avait posés
+    if (this.finie) return; this.finie = true; this.ouvert = false; for (let i = 0; this.occupe && i < 100; i++) await sleep(200); this.occupe = true; new Notice(T('Your free trial is over. Thank you for the visit!', 'Ton essai gratuit est terminé. Merci de ta visite !'), 8000);
+    const fs = require('fs'), path = require('path'), racine = this.app.vault.adapter.getBasePath(), C = this.app.vault.configDir; try { await this.app.plugins.disablePluginAndSave('ton-618'); } catch {}
+    this.app.workspace.iterateAllLeaves(l => { if (l.getRoot() === this.app.workspace.rootSplit) setTimeout(() => l.detach(), 0); }); await sleep(300);
+    for (const c of Object.keys(this.etat.fichiers || {})) if (![`${C}/community-plugins.json`, ...LIBRES].includes(c) && !c.startsWith(this.manifest.dir + '/')) try { fs.rmSync(path.join(racine, c), { force: true }); } catch (e) { console.warn('TON 618 Key', e.message); }
+    for (let i = 1; i < 9; i++) fs.rmSync(path.join(racine, this.manifest.dir, `essai-${i}.ton`), { force: true }); this.vides(racine); for (const d of ['.claude', C + '/snippets']) try { fs.rmdirSync(path.join(racine, d)); } catch {}
+    fs.writeFileSync(path.join(racine, C, 'community-plugins.json'), '["ton-618-key"]'); for (const k of ['essai', 'fichiers', 'version', 'marque']) delete this.etat[k]; this.etat.essaiFini = raison; await this.saveData(this.etat); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
+  }
+  async paquetEssai(lire) { const F = []; for (let i = 1; ; i++) { const o = await lire(i); if (!o) break; F.push(...(await ouvre(o, this.cle.contenu, true)).F); } return marquee({ version: 0, F }, this.cle.id); }
+  async commence(e, parties, cle, dit) { // télécharge, contrôle, puis pose les fichiers de l'essai
+    const O = []; for (const [i, p] of parties.entries()) { dit(T(`Downloading… ${i + 1} of ${parties.length}`, `Téléchargement… ${i + 1} sur ${parties.length}`)); const o = (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error(T('The download is damaged. Try again.', 'Le téléchargement est abîmé. Réessaie.')); O.push(o); }
+    this.cle = { contenu: b64(e.cle), id: e.id }; const p = await this.paquetEssai(i => O[i - 1]), noms = new Set(p.F.map(x => x[0])); this.vierge(noms); const a = this.app.vault.adapter;
+    this.etat.fichiers = { ...Object.fromEntries(p.F.map(([c]) => [c, ''])), ...this.etat.fichiers }; this.etat.essai = { cle }; delete this.etat.essaiFini; await this.saveData(this.etat); // noté avant d'écrire : même coupé en route, tout pourra être retiré
+    for (const [i, o] of O.entries()) await a.writeBinary(this.manifest.dir + `/essai-${i + 1}.ton`, o); await this.pose(p, (i, n) => dit(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`)));
+    new Notice(T('Enjoy your free trial! Reloading…', 'Bon essai gratuit ! Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
+  }
+  vierge(noms) { if (!this.etat.cle && !this.etat.essai && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error(T('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.', "Ce dossier contient déjà d'autres notes. Ouvre le dossier du coffre téléchargé, sans rien y ajouter.")); }
   async active(cle) { // utilise la clé : possible une seule fois
     if (!ADRESSE) throw new Error(T('Activation is not open yet.', "L'activation n'est pas encore ouverte.")); let d; try { d = await demande('/activate', { cle, installation: this.pc.code }); } catch { throw new Error(T('Could not reach the activation service. Check your connection and try again.', 'Le service ne répond pas. Vérifie ta connexion et réessaie.')); }
-    if (!d.jeton) throw new Error((ERREURS[d.erreur] || ERREURS.invalid)()); const r = await lit(d.jeton, this.pc); if (r.erreur) throw new Error(r.erreur); return r;
+    if (d.essai) return { visite: d }; if (!d.jeton) throw new Error((ERREURS[d.erreur] || ERREURS.invalid)()); const r = await lit(d.jeton, this.pc); if (r.erreur) throw new Error(r.erreur); return r;
   }
   async ferme() { if (this.etat.cle) await this.app.plugins.disablePlugin('ton-618'); this.ecran(); }
 
@@ -121,7 +168,7 @@ module.exports = class extends Plugin {
     for (const e of ['layout-change', 'active-leaf-change', 'file-open']) this.registerEvent(this.app.workspace.on(e, () => this.lecture()));
   }
   lecture() { this.app.workspace.iterateAllLeaves(l => { if (l.view instanceof MarkdownView && l.view.getMode() !== 'preview') { const e = l.getViewState(); e.state = { ...e.state, mode: 'preview' }; l.setViewState(e); } }); }
-  async paquet() { return marquee(await ouvre(await this.app.vault.adapter.readBinary(this.manifest.dir + '/vault.ton'), this.cle.contenu), this.cle.id); }
+  async paquet() { if (this.essai) return this.paquetEssai(async i => { const f = this.manifest.dir + `/essai-${i}.ton`; return await this.app.vault.adapter.exists(f) ? this.app.vault.adapter.readBinary(f) : null; }); return marquee(await ouvre(await this.app.vault.adapter.readBinary(this.manifest.dir + '/vault.ton'), this.cle.contenu), this.cle.id); }
   async remarque() { // un coffre ouvert avant la marque la reçoit une seule fois
     if (this.etat.marque === MARQUE || this.occupe) return; this.occupe = true; try { await this.pose(await this.paquet(), () => {}); } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
   }
@@ -143,7 +190,7 @@ module.exports = class extends Plugin {
       for (const e of va(C + '/snippets')) if (L[`${C}/snippets/${e.name}`] === undefined) X.push(`${C}/snippets/${e.name}`);
       for (const e of va(C + '/plugins')) {
         const d = `${C}/plugins/${e.name}`; if (!['ton-618', 'ton-618-key'].includes(e.name)) { let id = e.name; try { id = JSON.parse(fs.readFileSync(path.join(racine, d, 'manifest.json'), 'utf8')).id || id; } catch {} try { await this.app.plugins.disablePluginAndSave(id); } catch {} X.push(d); continue; }
-        for (const f of va(d)) if (L[`${d}/${f.name}`] === undefined && f.name !== 'data.json' && !(e.name === 'ton-618-key' && /^(vault|library-\d+)\.ton$/.test(f.name)) && !Object.keys(L).some(x => x.startsWith(`${d}/${f.name}/`))) X.push(`${d}/${f.name}`);
+        for (const f of va(d)) if (L[`${d}/${f.name}`] === undefined && f.name !== 'data.json' && !(e.name === 'ton-618-key' && /^(vault|library-\d+|essai-\d+)\.ton$/.test(f.name)) && !Object.keys(L).some(x => x.startsWith(`${d}/${f.name}/`))) X.push(`${d}/${f.name}`);
       }
       const regle = '.claude/settings.json'; let abime = false; if (L[regle]) try { abime = await empreinte(new Uint8Array(fs.readFileSync(path.join(racine, regle)))) !== L[regle]; } catch { abime = true; }
       if (abime) { const { F } = await this.paquet(), x = F.find(([c]) => c === regle); if (x) await this.ecrit(...x); } // le réglage qui interdit à Claude d'écrire revient tout de suite
@@ -173,9 +220,9 @@ module.exports = class extends Plugin {
   bouton() {
     if (!this.ouvert) return;
     const z = document.querySelector('.mod-root .workspace-tabs.mod-top-right-space>.workspace-tab-header-container') || document.querySelector('.mod-root .workspace-tab-header-container'); if (!z) return; let b = document.querySelector('.ton-maj');
-    if (!b) { b = createEl('button', { cls: 'ton-maj' }); b.onclick = () => this.demandeMaj(); } const l = z.querySelector('.ton-langue') || z.querySelector('.workspace-tab-header-tab-list'); if (b.parentElement !== z || b.nextElementSibling !== l) z.insertBefore(b, l);
-    const e = this.pose_ ? 'pose' : this.neuf ? 'neuf' : 'ajour', n = { pose: this.pose_ || '', neuf: T('Update', 'Mettre à jour'), ajour: T('Up to date', 'À jour') }[e], cle = e + n; if (b.dataset.cle === cle) return; b.dataset.cle = cle; b.dataset.etat = e; b.disabled = e === 'pose'; b.empty();
-    setIcon(b.createSpan(), { pose: 'loader-circle', neuf: 'download', ajour: 'circle-check' }[e]); b.createSpan({ text: n }); b.setAttribute('aria-label', { pose: T('Update in progress', 'Mise à jour en cours'), neuf: T('A new version of the vault is ready', 'Une nouvelle version du coffre est prête'), ajour: T('Your vault is up to date. Click to check again.', 'Ton coffre est à jour. Clique pour vérifier encore.') }[e]);
+    if (!b) { b = createEl('button', { cls: 'ton-maj' }); b.onclick = () => this.essai ? new Visite(this).open() : this.demandeMaj(); } const l = z.querySelector('.ton-langue') || z.querySelector('.workspace-tab-header-tab-list'); if (b.parentElement !== z || b.nextElementSibling !== l) z.insertBefore(b, l);
+    const e = this.essai ? 'essai' : this.pose_ ? 'pose' : this.neuf ? 'neuf' : 'ajour', n = { pose: this.pose_ || '', neuf: T('Update', 'Mettre à jour'), ajour: T('Up to date', 'À jour'), essai: T('Free trial', 'Essai gratuit') }[e], cle = e + n; if (b.dataset.cle === cle) return; b.dataset.cle = cle; b.dataset.etat = e; b.disabled = e === 'pose'; b.empty();
+    setIcon(b.createSpan(), { pose: 'loader-circle', neuf: 'download', ajour: 'circle-check', essai: 'sparkles' }[e]); b.createSpan({ text: n }); b.setAttribute('aria-label', { pose: T('Update in progress', 'Mise à jour en cours'), neuf: T('A new version of the vault is ready', 'Une nouvelle version du coffre est prête'), essai: T('You are on a free trial. Click to get the full vault.', 'Tu es en essai gratuit. Clique pour avoir le coffre complet.'), ajour: T('Your vault is up to date. Click to check again.', 'Ton coffre est à jour. Clique pour vérifier encore.') }[e]);
   }
   async controle() { // la clé est-elle toujours bonne, et y a-t-il une nouvelle version ?
     if (this.maj) return; this.maj = true;
@@ -231,8 +278,8 @@ module.exports = class extends Plugin {
   async deverrouille(r, dit) {
     const a = this.app.vault.adapter, f = this.manifest.dir + '/vault.ton'; if (!await a.exists(f)) throw new Error(T('The file vault.ton is missing. Download the vault again.', 'Le fichier vault.ton manque. Télécharge encore le coffre.'));
     const p = marquee(await ouvre(await a.readBinary(f), r.contenu), r.id), noms = new Set(p.F.map(x => x[0]));
-    if (!this.etat.cle && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error(T('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.', "Ce dossier contient déjà d'autres notes. Ouvre le dossier du coffre téléchargé, sans rien y ajouter."));
-    await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); delete this.etat.retire; await this.saveData(this.etat);
+    this.vierge(noms); for (let i = 1; i < 9; i++) { const e = this.manifest.dir + `/essai-${i}.ton`; if (await a.exists(e)) await a.remove(e); }
+    await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); for (const k of ['retire', 'essai', 'essaiFini']) delete this.etat[k]; await this.saveData(this.etat);
     new Notice(T('Vault unlocked. Reloading…', 'Coffre ouvert. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
 };

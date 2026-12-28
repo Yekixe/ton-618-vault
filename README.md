@@ -6,11 +6,20 @@
 
 **The quick way:** give this page to your AI assistant (Claude Code, for example) and say: "Install this vault for me." It does most of the work and tells you the few clicks that are yours.
 
+## Try it for free
+
+1. Join our Discord server: https://discord.gg/j2gpm2B7XA
+2. Open the **#free-trial** channel.
+3. Press the **Free trial** button. You get your personal trial key.
+4. Install the vault with the steps below, then paste the trial key in Obsidian.
+
+The trial is for members of the server, once per person and for a limited time. You enter no payment details. It shows the whole vault with a selection of full notes. The other notes are summaries. When it ends, the trial notes are removed, and you can continue with the full vault from **#how-to-buy**.
+
 ## What you need
 
 - A computer with Windows, macOS or Linux. The vault does not open on a phone.
 - The free Obsidian app: https://obsidian.md/download
-- Your Discord account, with a license from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
+- Your Discord account, with a license or a free trial from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
 
 ## Install
 
@@ -24,8 +33,8 @@
    Keep the hidden `.obsidian` folder: the vault does not work without it.
 3. Open Obsidian. Choose **Open folder as vault** and select that folder.
 4. Obsidian asks if you trust the author. Choose **Trust author and enable plugins**. The key screen needs it.
-5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
-6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. No key yet? The **Join the server** button on that screen opens the Discord server. You need to be online for this step.
+5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key. For a free trial, open **#free-trial** and press **Free trial** instead.
+6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. No key yet? Join the server, open **#free-trial** and press **Free trial**. You need to be online for this step.
 7. The vault opens and reloads by itself.
 
 Until you enter a valid key, the content stays encrypted and nobody can read it.
@@ -38,7 +47,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
 - **The library.** After the first opening, the vault downloads about 14,000 more notes, sorted by subject, and the pictures of the gallery: about 60 MB, once. The button at the top right shows the progress.
-- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once.
+- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, only to check that the key is used once. During a free trial, it sends them again about every 10 minutes, to check that the trial is still running and that you are still a member of the Discord server.
 
 ## If something goes wrong
 
@@ -46,6 +55,8 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 |---|---|
 | The key screen does not open | Settings, Community plugins: turn off Restricted mode and enable **TON 618 Key**. Then press the key icon on the left. |
 | "This key was already used" | Press **Reset key** on Discord and use the new key. |
+| "You are not in our Discord server yet" | Join the server with the Discord account that got the trial key, then press **Unlock** again. |
+| "This free trial is over" | Get the full vault in **#how-to-buy**, then paste your new key. |
 | "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
 | "Could not reach the activation service" | Check your connection and try again a little later. |
 | "This key is not valid" | Copy the whole key again. It starts with `TON618-`. |
@@ -67,7 +78,7 @@ Then guide the owner, one step at a time:
 
 1. **Open folder as vault**, then select the folder.
 2. **Trust author and enable plugins**. This choice is theirs. The plugin code is readable in `.obsidian/plugins/ton-618-key/main.js` if they want you to explain it first.
-3. The key screen opens by itself. They get their key on Discord and paste it in Obsidian.
+3. The key screen opens by itself. They get their key on Discord and paste it in Obsidian. No license yet? They can join the server and press **Free trial** in **#free-trial**.
 
 Rules:
 
