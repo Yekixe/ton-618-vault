@@ -76,6 +76,7 @@ class Ecran extends Modal {
       try { const r = await this.p.active(z.value); if (r.visite) { await this.p.commence(r.visite.essai, r.visite.parties, z.value.trim(), x => e.setText(x)); return this.close(); } await this.p.deverrouille(r, (i, n) => e.setText(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`))); this.close(); }
       catch (x) { console.error('TON 618 Key', x); e.addClass('erreur'); e.setText(x.name === 'OperationError' ? T('This key was made for another version of the vault.', 'Cette clé a été faite pour une autre version du coffre.') : x.message); b.disabled = false; }
     };
+    if (this.fin && this.p.etat.essaiCle) { const place = createDiv('ton-cle-boutons'); z.before(place); this.rouvre(place, k => { z.value = k; va(); }); }
     if (SERVEUR.startsWith('https://')) { // pas encore de clé : le serveur Discord s'ouvre dans le navigateur
       const d = c.createDiv('ton-cle-discord'), t = d.createDiv(); t.createEl('strong', { text: this.bloque ? T('Need your new key?', 'Besoin de ta nouvelle clé ?') : this.fin ? T('Our Discord server', 'Notre serveur Discord') : T('Try the vault for free', 'Essaie le coffre gratuitement') });
       if (this.bloque || this.fin) t.createDiv({ text: T('Everything happens there.', 'Tout se passe là-bas.') });
@@ -84,13 +85,17 @@ class Ecran extends Modal {
     }
     b.onclick = va; z.onkeydown = x => { if (x.key === 'Enter') { x.preventDefault(); va(); } }; setTimeout(() => z.focus(), 50);
   }
+  async rouvre(place, va) { // un essai rallongé, ou une personne revenue sur le serveur : un seul bouton, sans recoller la clé
+    let d; try { d = await demande('/check', { essai: this.p.etat.essaiCle, installation: this.p.pc.code }); } catch { return; } if (!d.rouvre && !d.essai || !place.isConnected) return;
+    const b = place.createEl('button', { cls: 'mod-cta', text: T('Continue my free trial', 'Continuer mon essai gratuit') }); b.onclick = () => { b.disabled = true; va(this.p.etat.essaiCle); setTimeout(() => { b.disabled = false; }, 4000); };
+  }
   onClose() { this.contentEl.empty(); }
 }
 class Visite extends Modal { // pendant l'essai : acheter, ou entrer sa clé
   constructor(p) { super(p.app); this.p = p; }
   onOpen() {
     const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('You are on a free trial', 'Tu es en essai gratuit'));
-    c.createEl('p', { text: T('Enjoy the visit! It lasts for a limited time. The full vault opens every skill, the library of 14,292 notes and all the updates.', 'Profite de la visite ! Elle dure un temps limité. Le coffre complet ouvre tous les skills, la bibliothèque de 14 292 notes et toutes les mises à jour.') });
+    c.createEl('p', { text: T('Enjoy the visit! It lasts for a limited time. The full vault opens every skill, the library of more than 250,000 notes and all the updates.', 'Profite de la visite ! Elle dure un temps limité. Le coffre complet ouvre tous les skills, la bibliothèque de plus de 250 000 notes et toutes les mises à jour.') });
     c.createEl('p', { cls: 'ton-cle-etat', text: T('To get it: open #how-to-buy on our Discord server and press Buy the vault.', 'Pour l’avoir : ouvre #how-to-buy sur notre serveur Discord et appuie sur Buy the vault.') });
     const z = c.createDiv('ton-cle-boutons'); if (SERVEUR.startsWith('https://')) z.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, text: T('Open Discord', 'Ouvrir Discord'), attr: { target: '_blank', rel: 'noopener' } }); const b = z.createEl('button', { text: T('I have my key', 'J’ai ma clé') }); b.onclick = () => { this.close(); new Ecran(this.p, false).open(); };
   }
@@ -136,11 +141,11 @@ module.exports = class extends Plugin {
   async visite() {
     let d; for (let i = 0; i < 3 && !d; i++) try { d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); } catch { await sleep(1500); }
     if (!d) { await this.app.plugins.disablePlugin('ton-618'); return new Ecran(this, false, 'reseau').open(); } if (!d.essai) return this.finVisite(d.fini || 'temps');
-    this.ouvert = true; this.cle = { contenu: b64(d.essai.cle), id: d.essai.id }; this.compte(d.essai.reste); if (!this.app.plugins.plugins['ton-618']) try { await this.app.plugins.enablePlugin('ton-618'); } catch {}
+    this.ouvert = true; this.cle = { contenu: b64(d.essai.cle), id: d.essai.id }; this.compte(d.essai.reste); this.neuf = d.neuf || null; if (!this.app.plugins.plugins['ton-618']) try { await this.app.plugins.enablePlugin('ton-618'); } catch {}
     this.verrou(); this.lecture(); this.bouton(); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture')); this.register(() => document.querySelector('.ton-maj')?.remove());
     for (const e of ['layout-change', 'ton-618:langue']) this.registerEvent(this.app.workspace.on(e, () => this.bouton())); this.registerInterval(window.setInterval(() => this.caches(), 2 * 60e3));
     this.registerInterval(window.setInterval(() => { const r = this.essai.fin - performance.now(); if (r <= 0) this.finVisite('temps'); else if (r < 5 * 60e3 && !this.essai.dit) { this.essai.dit = true; new Notice(T('Your free trial ends soon. To keep the vault, open #how-to-buy on our Discord server.', 'Ton essai gratuit se termine bientôt. Pour garder le coffre, ouvre #how-to-buy sur notre serveur Discord.'), 15000); } }, 1000));
-    this.registerInterval(window.setInterval(async () => { try { const d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); d.essai ? this.compte(d.essai.reste) : this.finVisite(d.fini || 'temps'); } catch {} }, 10 * 60e3)); // en veille ou hors ligne : le compte local continue
+    this.registerInterval(window.setInterval(async () => { try { const d = await demande('/check', { essai: this.etat.essai.cle, installation: this.pc.code }); if (!d.essai) return this.finVisite(d.fini || 'temps'); this.compte(d.essai.reste); this.neuf = d.neuf || null; this.bouton(); } catch {} }, 10 * 60e3)); // en veille ou hors ligne : le compte local continue
     this.direct(`${this.etat.essai.cle.trim()}.${this.pc.code}`); await this.caches(); await this.range();
   }
   compte(s) { this.essai = { ...this.essai, fin: performance.now() + s * 1000 }; }
@@ -150,15 +155,26 @@ module.exports = class extends Plugin {
     this.app.workspace.iterateAllLeaves(l => { if (l.getRoot() === this.app.workspace.rootSplit) setTimeout(() => l.detach(), 0); }); await sleep(300);
     for (const c of Object.keys(this.etat.fichiers || {})) if (![`${C}/community-plugins.json`, ...LIBRES].includes(c) && !c.startsWith(this.manifest.dir + '/')) try { fs.rmSync(path.join(racine, c), { force: true }); } catch (e) { console.warn('TON 618 Key', e.message); }
     for (let i = 1; i < 9; i++) fs.rmSync(path.join(racine, this.manifest.dir, `essai-${i}.ton`), { force: true }); this.vides(racine); for (const d of ['.claude', C + '/snippets']) try { fs.rmdirSync(path.join(racine, d)); } catch {}
-    fs.writeFileSync(path.join(racine, C, 'community-plugins.json'), '["ton-618-key"]'); for (const k of ['essai', 'fichiers', 'version', 'marque']) delete this.etat[k]; this.etat.essaiFini = raison; await this.saveData(this.etat); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
+    fs.writeFileSync(path.join(racine, C, 'community-plugins.json'), '["ton-618-key"]'); this.etat.essaiCle = this.etat.essai?.cle; for (const k of ['essai', 'fichiers', 'version', 'marque']) delete this.etat[k]; this.etat.essaiFini = raison; await this.saveData(this.etat); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
   async paquetEssai(lire) { const F = []; for (let i = 1; ; i++) { const o = await lire(i); if (!o) break; F.push(...(await ouvre(o, this.cle.contenu, true)).F); } return marquee({ version: 0, F }, this.cle.id); }
-  async commence(e, parties, cle, dit) { // télécharge, contrôle, puis pose les fichiers de l'essai
+  async majEssai() { // le bouton « Mettre à jour » pendant l'essai : même clé, même heure de fin. Tout est téléchargé avant de demander la nouvelle clé du paquet
+    const P = this.neuf, cle = this.etat.essai?.cle; if (!P || !cle || this.pose_) return; const dit = x => { this.pose_ = x; this.bouton(); }; dit(T('Downloading…', 'Téléchargement…'));
+    try {
+      const O = await this.telecharge(P, dit), r = await this.active(cle); if (!r.visite) throw new Error('No trial.'); const memes = r.visite.parties.length === P.length && r.visite.parties.every((p, i) => p.empreinte === P[i].empreinte);
+      while (this.occupe) await sleep(200); this.occupe = true; await this.commence(r.visite.essai, r.visite.parties, cle, dit, memes ? O : null, true); this.neuf = null; // reste occupé jusqu'au rechargement
+    } catch (e) { console.warn('TON 618 Key', e.message); this.occupe = false; this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
+  }
+  async telecharge(parties, dit) {
     const O = []; for (const [i, p] of parties.entries()) { dit(T(`Downloading… ${i + 1} of ${parties.length}`, `Téléchargement… ${i + 1} sur ${parties.length}`)); const o = (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error(T('The download is damaged. Try again.', 'Le téléchargement est abîmé. Réessaie.')); O.push(o); }
+    return O;
+  }
+  async commence(e, parties, cle, dit, pret, maj) { // télécharge, contrôle, puis pose les fichiers de l'essai
+    const O = pret || await this.telecharge(parties, dit);
     this.cle = { contenu: b64(e.cle), id: e.id }; const p = await this.paquetEssai(i => O[i - 1]), noms = new Set(p.F.map(x => x[0])); this.vierge(noms); const a = this.app.vault.adapter;
-    this.etat.fichiers = { ...Object.fromEntries(p.F.map(([c]) => [c, ''])), ...this.etat.fichiers }; this.etat.essai = { cle }; delete this.etat.essaiFini; await this.saveData(this.etat); // noté avant d'écrire : même coupé en route, tout pourra être retiré
+    this.etat.fichiers = { ...Object.fromEntries(p.F.map(([c]) => [c, ''])), ...this.etat.fichiers }; this.etat.essai = { cle }; delete this.etat.essaiFini; delete this.etat.essaiCle; await this.saveData(this.etat); // noté avant d'écrire : même coupé en route, tout pourra être retiré
     for (const [i, o] of O.entries()) await a.writeBinary(this.manifest.dir + `/essai-${i + 1}.ton`, o); await this.pose(p, (i, n) => dit(T(`Opening the vault… ${i} of ${n} files`, `J'ouvre le coffre… ${i} fichiers sur ${n}`)));
-    new Notice(T('Enjoy your free trial! Reloading…', 'Bon essai gratuit ! Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
+    new Notice(maj ? T('Vault updated. Reloading…', 'Coffre à jour. Rechargement…') : T('Enjoy your free trial! Reloading…', 'Bon essai gratuit ! Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
   vierge(noms) { if (!this.etat.cle && !this.etat.essai && this.app.vault.getFiles().some(x => !noms.has(x.path) && !LIBRES.includes(x.path))) throw new Error(T('This folder already has other notes. Open the vault folder you downloaded, without adding anything to it.', "Ce dossier contient déjà d'autres notes. Ouvre le dossier du coffre téléchargé, sans rien y ajouter.")); }
   async active(cle) { // utilise la clé : possible une seule fois
@@ -210,26 +226,28 @@ module.exports = class extends Plugin {
     if (this.occupe || !this.ouvert) return; this.occupe = true;
     try {
       const B = this.etat.biblio?.fichiers || {}, L = { ...this.etat.fichiers, ...B }, a = this.app.vault.adapter, fs = require('fs'), path = require('path'), racine = a.getBasePath(), casses = new Set(), sortis = []; const conf = this.app.vault.configDir + '/';
-      const vus = new Set(); const va = async d => { const r = await a.list(d || '/'), pt = x => x.split('/').pop().startsWith('.'); for (const f of r.files) if (!pt(f)) vus.add(f); else if (d && !SYSTEME.test(f.split('/').pop())) sortis.push(f); for (const x of r.folders) if (!pt(x)) await va(x); else if (d) sortis.push(x); }; await va('');
+      const vus = new Set(); const va = async d => { const r = await a.list(d || '/'), pt = x => x.split('/').pop().startsWith('.'); for (const f of r.files) if (!pt(f)) vus.add(f); else if (d && !SYSTEME.test(f.split('/').pop())) sortis.push(f); for (const x of r.folders) if (!pt(x)) await va(x); else if (d && x !== '08 - Library/.notes') sortis.push(x); } // .notes : les notes en vrais fichiers, posées par le plugin du coffre pour Claude
+     ; await va('');
       for (const f of vus) if (L[f] === undefined) { if (!LIBRES.includes(f) && !SYSTEME.test(f.split('/').pop()) && !(this.etat.biblioEnCours && enPlus(f))) sortis.push(f); } else if (B[f] !== undefined) { if (fs.statSync(path.join(racine, f)).size !== B[f]) casses.add(f); } else if (await empreinte(new Uint8Array(await a.readBinary(f))) !== L[f]) casses.add(f);
       for (const f of Object.keys(L)) if (!f.startsWith(conf) && !f.startsWith('.')) { if (!vus.has(f) && !SYSTEME.test(f.split('/').pop())) casses.add(f); } else if ((f.startsWith('.claude/') || /^(plugins|snippets)\//.test(f.slice(conf.length))) && f !== conf + 'plugins/ton-618/data.json') { const p = path.join(racine, f); if (!fs.existsSync(p) || await empreinte(new Uint8Array(fs.readFileSync(p))) !== L[f]) casses.add(f); }
       this.dehors(sortis);
       if ([...casses].some(c => B[c] === undefined)) { const { F } = await this.paquet(); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
-      if ([...casses].some(c => B[c] !== undefined)) for (let i = 1; i <= this.etat.biblio.parties; i++) { const { F } = await this.partie(await a.readBinary(this.manifest.dir + `/library-${i}.ton`)); for (const [c, x] of F) if (casses.has(c)) await this.ecrit(c, x); }
+      const manque = [...casses].filter(c => B[c] !== undefined); if (manque.length) { let reste = new Set(manque); for (let i = 1; i <= this.etat.biblio.parties; i++) { const { F } = await this.partie(await a.readBinary(this.manifest.dir + `/library-${i}.ton`)); for (const [c, x] of F) if (casses.has(c)) { await this.ecrit(c, x); reste.delete(c); } }
+        if (reste.size) { this.etat.biblio.empreinte = ''; await this.saveData(this.etat); } } // un paquet de la grande bibliothèque : il est repris au prochain contrôle, seul
       this.vides(racine);
     } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
   }
 
   vides(racine) { // retire les dossiers vides, comme ceux qui ont changé de nom ; un dossier qui contient quelque chose reste
-    const fs = require('fs'), path = require('path'), va = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && !(d === racine && e.name.startsWith('.'))) va(path.join(d, e.name)); if (d !== racine) try { fs.rmdirSync(d); } catch {} }; va(racine);
+    const fs = require('fs'), path = require('path'), va = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && e.name !== '.notes' && !(d === racine && e.name.startsWith('.'))) va(path.join(d, e.name)); if (d !== racine) try { fs.rmdirSync(d); } catch {} }; va(racine);
   }
 
   // ----- Mises à jour : le bouton en haut dit s'il y a du nouveau, et c'est l'acheteur qui décide
   bouton() {
     if (!this.ouvert) return;
     const z = document.querySelector('.mod-root .workspace-tabs.mod-top-right-space>.workspace-tab-header-container') || document.querySelector('.mod-root .workspace-tab-header-container'); if (!z) return; let b = document.querySelector('.ton-maj');
-    if (!b) { b = createEl('button', { cls: 'ton-maj' }); b.onclick = () => this.essai ? new Visite(this).open() : this.demandeMaj(); } const l = z.querySelector('.ton-langue') || z.querySelector('.workspace-tab-header-tab-list'); if (b.parentElement !== z || b.nextElementSibling !== l) z.insertBefore(b, l);
-    const e = this.essai ? 'essai' : this.pose_ ? 'pose' : this.neuf ? 'neuf' : 'ajour', n = { pose: this.pose_ || '', neuf: T('Update', 'Mettre à jour'), ajour: T('Up to date', 'À jour'), essai: T('Free trial', 'Essai gratuit') }[e], cle = e + n; if (b.dataset.cle === cle) return; b.dataset.cle = cle; b.dataset.etat = e; b.disabled = e === 'pose'; b.empty();
+    if (!b) { b = createEl('button', { cls: 'ton-maj' }); b.onclick = () => this.essai ? this.neuf ? this.majEssai() : new Visite(this).open() : this.demandeMaj(); } const l = z.querySelector('.ton-langue') || z.querySelector('.workspace-tab-header-tab-list'); if (b.parentElement !== z || b.nextElementSibling !== l) z.insertBefore(b, l);
+    const e = this.pose_ ? 'pose' : this.neuf ? 'neuf' : this.essai ? 'essai' : 'ajour', n = { pose: this.pose_ || '', neuf: T('Update', 'Mettre à jour'), ajour: T('Up to date', 'À jour'), essai: T('Free trial', 'Essai gratuit') }[e], cle = e + n; if (b.dataset.cle === cle) return; b.dataset.cle = cle; b.dataset.etat = e; b.disabled = e === 'pose'; b.empty();
     setIcon(b.createSpan(), { pose: 'loader-circle', neuf: 'download', ajour: 'circle-check', essai: 'sparkles' }[e]); b.createSpan({ text: n }); b.setAttribute('aria-label', { pose: T('Update in progress', 'Mise à jour en cours'), neuf: T('A new version of the vault is ready', 'Une nouvelle version du coffre est prête'), essai: T('You are on a free trial. Click to get the full vault.', 'Tu es en essai gratuit. Clique pour avoir le coffre complet.'), ajour: T('Your vault is up to date. Click to check again.', 'Ton coffre est à jour. Clique pour vérifier encore.') }[e]);
   }
   async controle() { // la clé est-elle toujours bonne, et y a-t-il une nouvelle version ?
@@ -254,27 +272,34 @@ module.exports = class extends Plugin {
       this.neuf = null; dit(T('Reloading…', 'Rechargement…')); new Notice(T('Vault updated. Reloading…', 'Coffre à jour. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1500);
     } catch (e) { console.warn('TON 618 Key', e.message); this.pose_ = null; this.bouton(); new Notice(T('The update did not work. Your vault has not lost anything. Try again later.', "La mise à jour n'a pas marché. Ton coffre n'a rien perdu. Réessaie plus tard."), 8000); }
   }
-  // ----- La bibliothèque : un deuxième paquet, trop gros pour le premier. Elle arrive toute seule, une fois le coffre à jour
+  // ----- La bibliothèque : d'autres paquets, trop gros pour le premier. Elle arrive toute seule, une fois le coffre à jour
   async partie(o) { const { F } = await ouvre(o, this.cle.contenu, true); if (F.some(([c]) => !enPlus(c))) throw new Error('The library file is damaged.'); return marquee({ F }, this.cle.id); }
-  async biblio(B) {
+  async biblio(B) { // B.parties : { fichier, empreinte, gros? }. « gros » : [[chemin, taille]] d'un paquet de la grande bibliothèque ; il n'est pas gardé une deuxième fois sur le disque
     if (!B || this.etat.biblio?.empreinte === B.empreinte || this.pose_ || (this.rates || 0) > 2) return; const N = T('Library', 'Bibliothèque'), dit = x => { this.pose_ = `${N} ${x}`; this.bouton(); }; dit('…');
+    const fs = require('fs'), path = require('path'), a = this.app.vault.adapter, racine = a.getBasePath(), ici = n => path.join(racine, this.manifest.dir, `library-${n}.ton`), ATT = 901; // library-901… : téléchargé, pas encore posé
     try {
-      const fs = require('fs'), path = require('path'), a = this.app.vault.adapter, racine = a.getBasePath(), O = [], G = new Map(), avantN = Object.keys(this.etat.biblio?.fichiers || {}).filter(c => c.endsWith('.md')).length;
-      for (let i = 1; await a.exists(this.manifest.dir + `/library-${i}.ton`); i++) { const o = await a.readBinary(this.manifest.dir + `/library-${i}.ton`); G.set(hex(await sha(o)), o); } // une partie déjà là n'est pas téléchargée ni réécrite
-      // tout est téléchargé et contrôlé avant d'écrire la première note
-      for (const [i, p] of B.parties.entries()) { dit(`${i + 1}/${B.parties.length}`); const o = G.get(p.empreinte) || (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error('The library is damaged.'); O.push(o); }
+      const G = new Map(), avant = this.etat.biblio?.fichiers || {}, memes = this.etat.biblio?.notes === B.notes, tailles = L => L.every(([c, n]) => avant[c] === n && fs.existsSync(path.join(racine, c)) && fs.statSync(path.join(racine, c)).size === n);
+      for (let i = 1; fs.existsSync(ici(i)); i++) G.set(hex(await sha(fs.readFileSync(ici(i)))), i); // une partie déjà là n'est ni téléchargée ni réécrite
+      const plan = B.parties.map((p, i) => ({ ...p, i, vieux: G.get(p.empreinte), pose: !!p.gros && (this.etat.biblio?.gros || []).includes(p.empreinte) && tailles(p.gros) }));
+      // tout est téléchargé et contrôlé avant d'écrire la première note, une partie à la fois en mémoire
+      for (const p of plan) if (!p.pose && !p.vieux) { dit(`${p.i + 1}/${plan.length}`); const f = ici(ATT + p.i); if (fs.existsSync(f) && hex(await sha(fs.readFileSync(f))) === p.empreinte) continue; const o = (await requestUrl({ url: `${ADRESSE}/${p.fichier}` })).arrayBuffer; if (hex(await sha(o)) !== p.empreinte) throw new Error('The library is damaged.'); await fs.promises.writeFile(f, new Uint8Array(o)); }
       while (this.occupe) await sleep(200); this.occupe = true;
       try {
-        const avant = this.etat.biblio?.fichiers || {}, L = {}, faits = new Set(); let n = 0; this.etat.biblioEnCours = true; await this.saveData(this.etat);
-        for (const [k, o] of O.entries()) { const { F } = await this.partie(o), deja = G.has(B.parties[k].empreinte); for (let i = 0; i < F.length; i += 40) {
-          await Promise.all(F.slice(i, i + 40).map(async ([c, x]) => { const f = path.join(racine, c), d = path.dirname(f); if (!faits.has(d)) { fs.mkdirSync(d, { recursive: true }); faits.add(d); } if (!deja || avant[c] !== x.length || !fs.existsSync(f)) await fs.promises.writeFile(f, x); L[c] = x.length; }));
-          n += Math.min(40, F.length - i); if (i % 400 === 0) { dit(`${Math.round(n / B.fichiers * 100)} %`); await sleep(5); } // laisse Obsidian respirer
-        } }
-        for (const c of Object.keys(avant)) if (L[c] === undefined && await a.exists(c)) await a.remove(c);
-        for (const [i, o] of O.entries()) await a.writeBinary(this.manifest.dir + `/library-${i + 1}.ton`, o); for (let i = O.length + 1; await a.exists(this.manifest.dir + `/library-${i}.ton`); i++) await a.remove(this.manifest.dir + `/library-${i}.ton`);
-        this.etat.biblio = { empreinte: B.empreinte, parties: O.length, fichiers: L }; delete this.etat.biblioEnCours; await this.saveData(this.etat); this.vides(racine);
+        const L = {}, faits = new Set(); let n = 0; this.etat.biblioEnCours = true; await this.saveData(this.etat); const co = this.app.plugins.plugins['ton-618']; if (co) { co.arretePose = true; for (let k = 0; co.enPose && k < 40; k++) await sleep(150); co.gb?.ferme?.(); } // la page ouverte lâche les anciens paquets
+        for (const p of plan) {
+          if (p.pose) { for (const [c, t] of p.gros) L[c] = t; continue; }
+          const { F } = await this.partie(fs.readFileSync(ici(p.vieux || ATT + p.i))); for (let i = 0; i < F.length; i += 40) {
+            await Promise.all(F.slice(i, i + 40).map(async ([c, x]) => { const f = path.join(racine, c), d = path.dirname(f); if (!faits.has(d)) { fs.mkdirSync(d, { recursive: true }); faits.add(d); } if (!p.vieux || avant[c] !== x.length || !fs.existsSync(f)) await fs.promises.writeFile(f, x); L[c] = x.length; }));
+            n += Math.min(40, F.length - i); if (i % 400 === 0) { dit(`${Math.round(n / B.fichiers * 100)} %`); await sleep(5); } // laisse Obsidian respirer
+          }
+        }
+        const vieux = Object.keys(avant).filter(c => L[c] === undefined); for (let i = 0; i < vieux.length; i += 60) { await Promise.all(vieux.slice(i, i + 60).map(c => fs.promises.rm(path.join(racine, c), { force: true }))); if (i % 600 === 0) await sleep(5); }
+        const petits = plan.filter(p => !p.gros); for (const p of petits) if (p.vieux) fs.renameSync(ici(p.vieux), ici(ATT + p.i)); for (let i = 1; fs.existsSync(ici(i)); i++) fs.rmSync(ici(i)); // rangées à nouveau de 1 à n
+        for (let i = 1; i < 60; i++) if (![...petits.map(p => ATT + p.i)].includes(i)) fs.rmSync(ici(i), { force: true }); petits.forEach((p, k) => fs.renameSync(ici(ATT + p.i), ici(k + 1))); for (const p of plan) if (p.gros) fs.rmSync(ici(ATT + p.i), { force: true });
+        this.etat.biblio = { empreinte: B.empreinte, parties: petits.length, gros: plan.filter(p => p.gros).map(p => p.empreinte), notes: B.notes, fichiers: L }; delete this.etat.biblioEnCours; await this.saveData(this.etat); this.vides(racine); const v = this.app.plugins.plugins['ton-618']; if (v) { v.gb = null; v.arretePose = false; if (vieux.length <= 2000) setTimeout(() => v.poseNotes?.(), 4000); v.app.workspace.getLeavesOfType('ton-accueil').forEach(l => l.view.remplit?.()); }
+        if (vieux.length > 2000) setTimeout(() => this.app.commands.executeCommandById('app:reload'), 5000); // Obsidian mettrait plus d'une minute à oublier les anciens fichiers ; rouvrir prend deux secondes
       } finally { this.occupe = false; }
-      this.rates = 0; new Notice(avantN === B.notes ? T('The new pictures and videos are ready.', 'Les nouvelles images et vidéos sont prêtes.') : T(`The library is ready: ${B.notes.toLocaleString('en')} notes, sorted by subject. Obsidian reads them once, it can take a minute.`, `La bibliothèque est prête : ${B.notes.toLocaleString('fr')} notes, rangées par sujet. Obsidian les lit une fois, ça peut prendre une minute.`), 12000);
+      this.rates = 0; new Notice(memes ? T('The library is up to date.', 'La bibliothèque est à jour.') : T(`The library is ready: ${B.notes.toLocaleString('en')} notes. Search them from the home page.`, `La bibliothèque est prête : ${B.notes.toLocaleString('fr')} notes. Cherche dedans depuis l'accueil.`), 12000);
     } catch (e) { this.rates = (this.rates || 0) + 1; console.warn('TON 618 Key', e.message); } finally { this.pose_ = null; this.bouton(); } // sinon, nouvel essai au prochain contrôle
   }
   async pose({ version, F }, dit) { // écrit ce qui a changé et retire ce qui n'est plus vendu
@@ -287,7 +312,7 @@ module.exports = class extends Plugin {
     const a = this.app.vault.adapter, f = this.manifest.dir + '/vault.ton'; if (!await a.exists(f)) throw new Error(T('The file vault.ton is missing. Download the vault again.', 'Le fichier vault.ton manque. Télécharge encore le coffre.'));
     const p = marquee(await ouvre(await a.readBinary(f), r.contenu), r.id), noms = new Set(p.F.map(x => x[0]));
     this.vierge(noms); for (let i = 1; i < 9; i++) { const e = this.manifest.dir + `/essai-${i}.ton`; if (await a.exists(e)) await a.remove(e); }
-    await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); for (const k of ['retire', 'essai', 'essaiFini']) delete this.etat[k]; await this.saveData(this.etat);
+    await this.pose(p, dit); Object.assign(this.etat, { cle: r.cle, licence: r.id, le: new Date().toISOString() }); for (const k of ['retire', 'essai', 'essaiFini', 'essaiCle']) delete this.etat[k]; await this.saveData(this.etat);
     new Notice(T('Vault unlocked. Reloading…', 'Coffre ouvert. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
 };

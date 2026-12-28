@@ -12,3 +12,5 @@
 .ton-cle-rejoindre span { display: inline-flex; } .ton-cle-rejoindre svg { width: 16px; height: 16px; }
 body.ton-lecture .workspace-leaf-content[data-type="file-explorer"] .nav-action-button:is(:has(.lucide-edit), :has(.lucide-square-pen), :has(.lucide-folder-plus)), body.ton-lecture .empty-state-action:not(:last-child):first-child { display: none; } /* rien à créer ici */
 .ton-cle-discord ol { margin: 6px 0 0; padding-left: 20px; color: var(--text-muted); font-size: var(--font-ui-small); } .ton-cle-discord li { margin: 3px 0; } .ton-cle-fin { line-height: 1.55; }
+
+.ton-cle-boutons:has(+ textarea) { margin-bottom: 12px; }
