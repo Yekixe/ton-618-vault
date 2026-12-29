@@ -6,20 +6,30 @@
 
 **The quick way:** give this page to your AI assistant (Claude Code, for example) and say: "Install this vault for me." It does most of the work and tells you the few clicks that are yours.
 
-## Try it for free
+## Three versions
+
+| Version | Library notes | Library notes you can open | Price |
+|---|---:|---|---|
+| **Free** | 70,342 | 1,000 every 24 hours | Free, no time limit |
+| **Premium** | 250,356 | 5,000 every 24 hours | €15, paid once |
+| **Premium Plus** | 450,312 | No limit | €25, paid once |
+
+Every version opens all the skills, all the guides, the whole interface and every update. Only the library changes. The reading limit counts the notes that you and Claude open. The skills and the guides never count. Premium Plus also writes the notes as plain files, so Claude can search all of them at once.
+
+To get your free key:
 
 1. Join our Discord server: https://discord.gg/j2gpm2B7XA
-2. Open the **#free-trial** channel.
-3. Press the **Free trial** button. You get your personal trial key.
-4. Install the vault with the steps below, then paste the trial key in Obsidian.
+2. Open the **#free-access** channel.
+3. Press the **Free access** button. You get your personal key.
+4. Install the vault with the steps below, then paste the key in Obsidian.
 
-The trial is for members of the server, once per person and for a limited time. You enter no payment details. It shows the whole vault with a selection of full notes. The other notes are summaries. When it ends, the trial notes are removed, and you can continue with the full vault from **#how-to-buy**.
+Free access is for members of the server. You enter no payment details. To get more notes later, open **#how-to-buy**: your key stays the same, and the new notes download by themselves.
 
 ## What you need
 
 - A computer with Windows, macOS or Linux. The vault does not open on a phone.
 - The free Obsidian app: https://obsidian.md/download
-- Your Discord account, with a license or a free trial from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
+- Your Discord account, with a free or paid key from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
 
 ## Install
 
@@ -33,8 +43,8 @@ The trial is for members of the server, once per person and for a limited time. 
    Keep the hidden `.obsidian` folder: the vault does not work without it.
 3. Open Obsidian. Choose **Open folder as vault** and select that folder.
 4. Obsidian asks if you trust the author. Choose **Trust author and enable plugins**. The key screen needs it.
-5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key. For a free trial, open **#free-trial** and press **Free trial** instead.
-6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**. No key yet? Join the server, open **#free-trial** and press **Free trial**. You need to be online for this step.
+5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#free-access** and press **Free access**. Already have a license? Open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
+6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**.  You need to be online for this step.
 7. The vault opens and reloads by itself.
 
 Until you enter a valid key, the content stays encrypted and nobody can read it.
@@ -46,8 +56,9 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed notes are put back. Keep your own work in another folder.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
-- **The library.** After the first opening, the vault downloads more than 450,000 notes, sorted by subject, and the pictures of the gallery: about 660 MB, once. It then writes the notes as plain files for Claude: about 2.8 GB on your disk. The button at the top right shows the progress.
-- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name. During a free trial, it sends them again about every 10 minutes, to check that the trial is still running and that you are still a member of the Discord server.
+- **The library.** After the first opening, the vault downloads the notes of your version, sorted by subject, and the pictures of the gallery, once. With Premium Plus, it then writes the notes as plain files for Claude. Download and space on your disk: about 120 MB and 250 MB for Free, 400 MB and 550 MB for Premium, 660 MB and 3 GB for Premium Plus. The button at the top right shows the progress.
+- **Your usage.** In the Free and Premium versions, **Your usage** on the left shows how many library notes were opened and when the count goes back to zero. This count stays on your computer.
+- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name.
 
 ## If something goes wrong
 
@@ -55,8 +66,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 |---|---|
 | The key screen does not open | Settings, Community plugins: turn off Restricted mode and enable **TON 618 Key**. Then press the key icon on the left. |
 | "This key was already used" | Press **Reset key** on Discord and use the new key. |
-| "You are not in our Discord server yet" | Join the server with the Discord account that got the trial key, then press **Unlock** again. |
-| "This free trial is over" | Get the full vault in **#how-to-buy**, then paste your new key. |
+| I paid for more notes and nothing changed | Press the button at the top right of the vault, then **Check now**. |
 | "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
 | "Could not reach the activation service" | Check your connection and try again a little later. |
 | "This key is not valid" | Copy the whole key again. It starts with `TON618-`. |
@@ -78,7 +88,7 @@ Then guide the owner, one step at a time:
 
 1. **Open folder as vault**, then select the folder.
 2. **Trust author and enable plugins**. This choice is theirs. The plugin code is readable in `.obsidian/plugins/ton-618-key/main.js` if they want you to explain it first.
-3. The key screen opens by itself. They get their key on Discord and paste it in Obsidian. No license yet? They can join the server and press **Free trial** in **#free-trial**.
+3. The key screen opens by itself. They get their key on Discord and paste it in Obsidian. No license yet? They can join the server and press **Free access** in **#free-access**.
 
 Rules:
 
