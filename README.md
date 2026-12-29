@@ -18,7 +18,7 @@ Every version opens all the skills, all the guides, the whole interface and ever
 
 To get your free key:
 
-1. Join our Discord server: __DISCORD__
+1. Join our Discord server: https://discord.gg/j2gpm2B7XA
 2. Open the **#free-access** channel.
 3. Press the **Free access** button. You get your personal key.
 4. Install the vault with the steps below, then paste the key in Obsidian.
@@ -29,7 +29,7 @@ Free access is for members of the server. You enter no payment details. To get m
 
 - A computer with Windows, macOS or Linux. The vault does not open on a phone.
 - The free Obsidian app: https://obsidian.md/download
-- Your Discord account, with a free or paid key from the TON 618 Vault server. Not a member yet? Join here: __DISCORD__
+- Your Discord account, with a free or paid key from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
 
 ## Install
 
@@ -37,13 +37,13 @@ Free access is for members of the server. You enter no payment details. To get m
 2. Get the vault. On this page press **Code**, then **Download ZIP**, and unzip it into a folder you will keep, such as `Documents/TON 618 Vault`. With Git, run this from the folder where you want it:
 
    ```
-   git clone --depth 1 __DEPOT__.git "TON 618 Vault"
+   git clone --depth 1 https://github.com/Yekixe/ton-618-vault.git "TON 618 Vault"
    ```
 
    Keep the hidden `.obsidian` folder: the vault does not work without it.
 3. Open Obsidian. Choose **Open folder as vault** and select that folder.
 4. Obsidian asks if you trust the author. Choose **Trust author and enable plugins**. The key screen needs it.
-5. On Discord ([join the server](__DISCORD__) if you are new), open **#free-access** and press **Free access**. Already have a license? Open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
+5. On Discord ([join the server](https://discord.gg/j2gpm2B7XA) if you are new), open **#free-access** and press **Free access**. Already have a license? Open **#how-to-buy**, press **My license**, then **Show my key**. Copy the key.
 6. In Obsidian, the **Unlock your vault** screen opens by itself. Paste the key and press **Unlock**.  You need to be online for this step.
 7. The vault opens and reloads by itself.
 
