@@ -95,7 +95,7 @@ class Visite extends Modal { // pendant l'essai : acheter, ou entrer sa clé
   constructor(p) { super(p.app); this.p = p; }
   onOpen() {
     const c = this.contentEl; this.modalEl.addClass('ton-cle'); this.titleEl.setText(T('You are on a free trial', 'Tu es en essai gratuit'));
-    c.createEl('p', { text: T('Enjoy the visit! It lasts for a limited time. The full vault opens every skill, the library of more than 250,000 notes and all the updates.', 'Profite de la visite ! Elle dure un temps limité. Le coffre complet ouvre tous les skills, la bibliothèque de plus de 250 000 notes et toutes les mises à jour.') });
+    c.createEl('p', { text: T('Enjoy the visit! It lasts for a limited time. The full vault opens every skill, the library of more than 450,000 notes and all the updates.', 'Profite de la visite ! Elle dure un temps limité. Le coffre complet ouvre tous les skills, la bibliothèque de plus de 450 000 notes et toutes les mises à jour.') });
     c.createEl('p', { cls: 'ton-cle-etat', text: T('To get it: open #how-to-buy on our Discord server and press Buy the vault.', 'Pour l’avoir : ouvre #how-to-buy sur notre serveur Discord et appuie sur Buy the vault.') });
     const z = c.createDiv('ton-cle-boutons'); if (SERVEUR.startsWith('https://')) z.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, text: T('Open Discord', 'Ouvrir Discord'), attr: { target: '_blank', rel: 'noopener' } }); const b = z.createEl('button', { text: T('I have my key', 'J’ai ma clé') }); b.onclick = () => { this.close(); new Ecran(this.p, false).open(); };
   }
