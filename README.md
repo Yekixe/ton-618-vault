@@ -14,7 +14,16 @@
 | **Premium** | 250,356 | 5,000 every 24 hours | €20, paid once |
 | **Premium Plus** | 450,312 | No limit | €30, paid once |
 
-Every version opens all the skills, all the guides, the whole interface and every update. Only the library changes. The reading limit counts the notes that you and Claude open. The skills and the guides never count. Premium Plus also writes the notes as plain files, so Claude can search all of them at once.
+Every version opens all the skills, all the guides, the whole interface and every update. Only the library changes. The reading limit counts the notes that you and Claude open. The skills and the guides never count.
+
+**Claude works with every version.** It searches the whole library of your version with one command, which is explained in the vault, and opens the notes it needs. Searching does not count, only opening a note does. Premium Plus also writes the notes as plain files.
+
+## What is inside
+
+- **12,036 notes written for this vault:** 3,592 guides about Roblox, Blender, sound, effects, interface and game design, and 8,444 study cards with a question and its answer. They are in every version.
+- **324 skills and 54 guides** that tell Claude how to work with you. They are in every version too.
+- **A sorted reference library:** the official Roblox docs, the Blender manual, open source code and the best answers of Stack Exchange. Each note keeps its source and its license.
+- **One search for all of it,** in an interface in English and French.
 
 To get your free key:
 
@@ -53,7 +62,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 
 - **One key, one Obsidian.** A key can be used once. After that, nobody else can use it.
 - **New computer?** On Discord, press **My license**, then **Reset key**. You get a new key and the old one stops working. You can do it once every 24 hours. If you cannot wait, open a ticket.
-- **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed notes are put back. Keep your own work in another folder.
+- **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed notes are put back. This way, the updates never overwrite your work, and Claude always reads checked notes. Keep your own notes in another folder: Claude can use both.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
 - **The library.** After the first opening, the vault downloads the notes of your version, sorted by subject, and the pictures of the gallery, once. With Premium Plus, it then writes the notes as plain files for Claude. Download and space on your disk: about 120 MB and 250 MB for Free, 400 MB and 550 MB for Premium, 660 MB and 3 GB for Premium Plus. The button at the top right shows the progress.
@@ -97,4 +106,4 @@ Rules:
 
 ## Terms
 
-The key and the vault are for one person. Do not share the unlocked notes. The library is different: its notes come from other authors and keep their own license, see **Credits and licenses** in the vault. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
+The key and the vault are for one person. Do not share the unlocked notes. In the library, the guides and the study cards were written for this vault. The official docs, the open source code and the community answers keep their own license, see **Credits and licenses** in the vault. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
