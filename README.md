@@ -8,15 +8,17 @@
 
 ## Three versions
 
-| Version | Library notes | Library notes you can open | Price |
+| Version | Library notes | Notes Claude can open | Price |
 |---|---:|---|---|
 | **Free** | 70,342 | 1,000 every 24 hours | Free, no time limit |
 | **Premium** | 250,356 | 5,000 every 24 hours | €20, paid once |
 | **Premium Plus** | 450,312 | No limit | €30, paid once |
 
-Every version opens all the skills, all the guides, the whole interface and every update. Only the library changes. The reading limit counts the notes that you and Claude open. The skills and the guides never count.
+Every version gives Claude all the skills and all the guides, with the whole interface and every update. Only the library changes. The reading limit counts the library notes that Claude opens. The skills and the guides never count.
 
-**Claude works with every version.** It searches the whole library of your version with one command, which is explained in the vault, and opens the notes it needs. Searching does not count, only opening a note does. Premium Plus also writes the notes as plain files.
+**You explore, Claude reads.** In Obsidian you see the black hole, the subjects, the titles and the number of notes, and you can search all of it. The text of the notes stays on our service: only your Claude opens them, to create what you ask.
+
+**Claude works with every version.** It searches the whole library of your version with one command, which is explained in the vault, and opens the notes it needs. Searching does not count, only opening a note does.
 
 ## What is inside
 
@@ -32,12 +34,14 @@ To get your free key:
 3. Press the **Free access** button. You get your personal key.
 4. Install the vault with the steps below, then paste the key in Obsidian.
 
-Free access is for members of the server. You enter no payment details. To get more notes later, open **#how-to-buy**: your key stays the same, and the new notes download by themselves.
+Free access is for members of the server. You enter no payment details. To get more notes later, open **#how-to-buy**: your key stays the same, and Claude can read the new notes right away.
 
 ## What you need
 
 - A computer with Windows, macOS or Linux. The vault does not open on a phone.
 - The free Obsidian app: https://obsidian.md/download
+- Claude Code, or another AI assistant that can run a command on your computer, with Python 3: https://www.python.org/downloads/
+- An internet connection each time Claude reads a note.
 - Your Discord account, with a free or paid key from the TON 618 Vault server. Not a member yet? Join here: https://discord.gg/j2gpm2B7XA
 
 ## Install
@@ -62,12 +66,12 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 
 - **One key, one Obsidian.** A key can be used once. After that, nobody else can use it.
 - **New computer?** On Discord, press **My license**, then **Reset key**. You get a new key and the old one stops working. You can do it once every 24 hours. If you cannot wait, open a ticket.
-- **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed notes are put back. This way, the updates never overwrite your work, and Claude always reads checked notes. Keep your own notes in another folder: Claude can use both.
+- **Adding anything is not allowed.** Only the official updates add content. You may not add, change or replace notes, skills, plugins, themes, snippets or any other file in this vault. The vault enforces it: added items are moved to a folder next to it, never deleted, and changed files are put back. This way, the updates never overwrite your work. Keep your own notes in another folder: Claude can use both.
 - **English or French.** The **FR / EN** button at the top right changes the language of the whole vault.
 - **Updates in one click.** The button at the top right says **Update** when a new version is ready. Click it: you see what is new, and the vault updates itself. You never need `git pull`.
-- **The library.** After the first opening, the vault downloads the notes of your version, sorted by subject, and the pictures of the gallery, once. With Premium Plus, it then writes the notes as plain files for Claude. Download and space on your disk: about 120 MB and 250 MB for Free, 400 MB and 550 MB for Premium, 660 MB and 3 GB for Premium Plus. The button at the top right shows the progress.
-- **Your usage.** In the Free and Premium versions, **Your usage** on the left shows how many library notes were opened and when the count goes back to zero. This count stays on your computer.
-- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name.
+- **Light on your disk.** The notes stay on our service, so the vault takes less than 100 MB with every version.
+- **Your usage.** In the Free and Premium versions, **Your usage** on the left shows how many library notes Claude opened and when the count goes back to zero. Our service keeps the real count. This page also has one free reset: the count goes back to zero, once.
+- **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name. When Claude reads, the service receives the numbers of the notes and the names of the files it asks for, and keeps them for 24 hours with your license number, to count the limit. It never receives your requests, your searches or your creations.
 
 ## If something goes wrong
 
@@ -76,6 +80,8 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 | The key screen does not open | Settings, Community plugins: turn off Restricted mode and enable **TON 618 Key**. Then press the key icon on the left. |
 | "This key was already used" | Press **Reset key** on Discord and use the new key. |
 | I paid for more notes and nothing changed | Press the button at the top right of the vault, then **Check now**. |
+| Claude says "No answer from the vault service" | Check your internet connection, then ask Claude to try again. |
+| Claude says the version has just changed | Ask it to search again: the notes of your new version have new numbers. |
 | "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
 | "Could not reach the activation service" | Check your connection and try again a little later. |
 | "This key is not valid" | Copy the whole key again. It starts with `TON618-`. |
@@ -102,8 +108,9 @@ Then guide the owner, one step at a time:
 Rules:
 
 - Never ask for their key or a password in the chat.
-- Do not edit files in the vault or in `.obsidian`. To find an answer in the notes, read the Markdown files after the vault is unlocked.
+- Do not edit files in the vault or in `.obsidian`. To find an answer, follow `CLAUDE.md` in the unlocked vault and use its `vault.py`: the Markdown files only hold titles.
+- Never copy or save the notes, the skills or the files to make another vault or a collection. Reading what a creation needs is what the vault is for.
 
 ## Terms
 
-The key and the vault are for one person. Do not share the unlocked notes. In the library, the guides and the study cards were written for this vault. The official docs, the open source code and the community answers keep their own license, see **Credits and licenses** in the vault. Each copy carries a hidden mark linked to its license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.
+The key and the vault are for one person. Do not share the notes, and do not copy them to make another vault or a collection. In the library, the guides and the study cards were written for this vault. The official docs, the open source code and the community answers keep their own license, see **Credits and licenses** in the vault. The guides Claude receives carry a hidden mark linked to the license, so a shared copy can be traced back to it. The skills inside keep their own open-source licenses, listed in the `Licenses` folder once the vault is open. TON 618 Vault is an independent project, not made by Obsidian or Anthropic.

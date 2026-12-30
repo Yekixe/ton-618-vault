@@ -89,7 +89,7 @@ class Offre extends Modal { // version gratuite ou Premium : ce que la personne 
     const c = this.contentEl, N = this.p.tailles || {}, LIRE = this.p.lire || {}, n = this.p.etat.niveau, nb = k => (N[k] || 0).toLocaleString(enFr() ? 'fr' : 'en'); this.modalEl.addClass('ton-cle'); this.titleEl.setText(n === 'free' ? T('You have the free version', 'Tu as la version gratuite') : T(`You have ${nomNiveau(n)}`, `Tu as ${nomNiveau(n)}`));
     c.createEl('p', { text: n === 'free' ? T('No time limit. You have all the skills, all the guides and every update.', 'Sans limite de temps. Tu as tous les skills, tous les guides et chaque mise à jour.') : T('You have all the skills, all the guides and every update.', 'Tu as tous les skills, tous les guides et chaque mise à jour.') });
     if (N.plus) { const u = c.createEl('ul'); for (const k of Object.keys(NIVEAUX)) { const l = u.createEl('li', { text: T(`${nomNiveau(k)}: ${nb(k)} library notes, ${LIRE[k] ? `${LIRE[k].toLocaleString('en')} opened every 24 hours` : 'no reading limit'}`, `${nomNiveau(k)} : ${nb(k)} notes de bibliothèque, ${LIRE[k] ? `${LIRE[k].toLocaleString('fr')} ouvertes par 24 heures` : 'sans limite de lecture'}`) }); if (k === n) l.createEl('strong', { text: T(' (yours)', ' (la tienne)') }); } }
-    c.createEl('p', { cls: 'ton-cle-etat', text: T('Want more notes? Open #how-to-buy on our Discord server. Your key stays the same. After the payment, press Check now: the new notes download by themselves.', 'Tu veux plus de notes ? Ouvre #how-to-buy sur notre serveur Discord. Ta clé reste la même. Après le paiement, appuie sur Vérifier : les nouvelles notes se téléchargent toutes seules.') });
+    c.createEl('p', { cls: 'ton-cle-etat', text: T('Want more notes? Open #how-to-buy on our Discord server. Your key stays the same. After the payment, press Check now: Claude can read the new notes right away.', 'Tu veux plus de notes ? Ouvre #how-to-buy sur notre serveur Discord. Ta clé reste la même. Après le paiement, appuie sur Vérifier : Claude peut lire les nouvelles notes tout de suite.') });
     const z = c.createDiv('ton-cle-boutons'); if (SERVEUR.startsWith('https://')) z.createEl('a', { cls: 'ton-cle-rejoindre', href: SERVEUR, text: T('Open Discord', 'Ouvrir Discord'), attr: { target: '_blank', rel: 'noopener' } });
     const b = z.createEl('button', { text: T('Check now', 'Vérifier') }); b.onclick = () => { this.close(); this.p.demandeMaj(); };
   }
@@ -107,7 +107,7 @@ class Nouveau extends Modal { // ce qui change, puis un seul bouton
 }
 const HEURE = 3600e3, SYSTEME = /^(\.DS_Store|\._.*|desktop\.ini|Thumbs\.db)$/i; // fichiers que l'ordinateur pose tout seul
 const BIB = '08 - Library/', PLUS = [BIB, '07 - Images/'], enPlus = c => PLUS.some(d => c.startsWith(d)),  LIBRES = ['README.md'], ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
-module.exports = class extends Plugin {
+const Cle = class extends Plugin {
   async onload() {
     this.etat = await this.loadData() || {}; this.pc = await installation(); const r = this.etat.cle ? await lit(this.etat.cle, this.pc) : null;
     this.ouvert = !!r && !r.erreur && !this.etat.retire; if (this.ouvert) this.cle = r; if (this.etat.essai) { this.etat.essaiCle = this.etat.essai.cle; } // un ancien essai encore en cours
@@ -212,7 +212,7 @@ module.exports = class extends Plugin {
   }
   async niveau(d) { // la version de la licence et la clé de sa bibliothèque. Elle change quand la personne achète, sans nouvelle clé à coller
     const E = this.etat, avant = E.niveau; if (avant === d.niveau && E.clesBiblio?.[d.niveau] === d.biblio && E.lecture?.n === d.lecture?.n && E.lecture?.h === d.lecture?.h) return; E.niveau = d.niveau; E.lecture = d.lecture; setTimeout(() => this.app.plugins.plugins['ton-618']?.suisLecture?.(), 0); E.clesBiblio = { ...E.clesBiblio, [d.niveau]: d.biblio }; this.rates = 0; await this.saveData(E); this.bouton();
-    if (avant && avant !== d.niveau) new Notice(T(`Your version is now ${nomNiveau(d.niveau)}. The notes download by themselves.`, `Ta version est maintenant ${nomNiveau(d.niveau)}. Les notes se téléchargent toutes seules.`), 10000);
+    if (avant && avant !== d.niveau) new Notice(T(`Your version is now ${nomNiveau(d.niveau)}. Claude can read the new notes right away.`, `Ta version est maintenant ${nomNiveau(d.niveau)}. Claude peut lire les nouvelles notes tout de suite.`), 10000);
   }
   offre() { new Offre(this).open(); }
   async regarde() { try { const d = await this.derniere(); if (d) this.neuf = d.version > this.etat.version ? d : null; this.bouton(); if (d?.niveaux) this.tailles = Object.fromEntries(Object.entries(d.niveaux).map(([k, x]) => [k, x.grande])), this.lire = Object.fromEntries(Object.entries(d.niveaux).map(([k, x]) => [k, x.lire])); const n = this.etat.niveau; if (d && !this.neuf && this.etat.clesBiblio?.[n]) this.biblio(d.niveaux?.[n]); return !!d; } catch (e) { console.warn('TON 618 Key', e.message); return false; } } // un fichier public : ne compte pas dans la limite de Cloudflare
@@ -277,3 +277,80 @@ module.exports = class extends Plugin {
     new Notice(T('Vault unlocked. Reloading…', 'Coffre ouvert. Rechargement…')); setTimeout(() => this.app.commands.executeCommandById('app:reload'), 1200);
   }
 };
+
+module.exports = (() => { const module = {};
+// À la place du plugin de clé, dans le coffre de test. Obsidian montre l'interface, les titres et les nombres ; le texte des notes n'arrive jamais ici. Claude le demande au service avec vault.py.
+const { Modal, Plugin, MarkdownView, MarkdownRenderer, MarkdownRenderChild, ItemView, WorkspaceLeaf, Notice, requestUrl } = require('obsidian'), C = require('crypto'), Z = require('zlib'), MARQUE = '%%online%%', SECTION = 'ton-section';
+const ECRITURES = ['create', 'createBinary', 'createFolder', 'modify', 'modifyBinary', 'append', 'process', 'rename', 'delete', 'trash', 'copy'];
+const fr = () => document.body.hasClass('ton-fr') || !document.body.hasClass('ton-en') && localStorage.getItem('language') === 'fr', T = (a, b) => fr() ? b : a, nb = n => n.toLocaleString(fr() ? 'fr' : 'en'), notes = n => nb(n) + ' note' + (n > 1 ? 's' : ''), sansNo = t => t.replace(/^\d+ - /, '');
+class Section extends ItemView {
+  constructor(l, p) { super(l); this.p = p; this.icon = 'folder'; this.navigation = true; this.d = ''; } getViewType() { return SECTION; } getDisplayText() { return sansNo(this.d.split('/').pop()) || 'Vault'; } getState() { return { d: this.d }; }
+  async setState(s, r) { this.d = s?.d || ''; if (r) r.history = true; await this.peint(); this.titleEl?.setText(this.getDisplayText()); this.leaf.updateHeader?.(); return super.setState(s, r); }
+  async peint() { const c = this.contentEl; c.empty(); this.r?.unload(); this.r = new MarkdownRenderChild(c.createDiv('markdown-rendered ton-section')); this.r.load(); await MarkdownRenderer.render(this.app, this.p.section(this.d), this.r.containerEl, '', this.r); }
+  async onClose() { this.r?.unload(); }
+}
+const VRAI = typeof Cle !== 'undefined'; // collé après le vrai plugin de clé par empaquete.js ; seul, il sert au coffre de test
+module.exports = class extends (VRAI ? Cle : Plugin) {
+  async onload() {
+    if (VRAI) { await super.onload(); if (!this.ouvert) return; this.d = { service: ADRESSE, index: this.etat.index }; } // même clé, même activation, même fichier de réglages qu'avant
+    else { this.d = await this.loadData(); this.etat = { niveau: this.d.niveau, ...(this.d.lire ? { lecture: { n: this.d.lire, h: 24 } } : {}) }; } this.pages = new Map(); const moi = this, P = MarkdownView.prototype, met = P.setViewData, garde = P.save; this.registerView(SECTION, l => new Section(l, this));
+    P.setViewData = function (t, vide) { met.call(this, this.file && t.includes(MARQUE) ? moi.fermee(this.file, t) : t, vide); };
+    const lecture = () => this.app.workspace.iterateAllLeaves(l => { if (l.view instanceof MarkdownView && l.view.getMode() !== 'preview') { const e = l.getViewState(); e.state = { ...e.state, mode: 'preview' }; l.setViewState(e); } }); for (const e of ['layout-change', 'active-leaf-change', 'file-open']) this.registerEvent(this.app.workspace.on(e, lecture)); document.body.addClass('ton-lecture'); this.register(() => document.body.removeClass('ton-lecture'));
+    this.registerEvent(this.app.workspace.on('ton-618:langue', () => { this.app.workspace.getLeavesOfType(SECTION).forEach(l => { l.view.peint(); l.view.titleEl?.setText(l.view.getDisplayText()); }); }));
+    P.save = async function () {}; this.register(() => { P.setViewData = met; P.save = garde; });
+    // aucune note ne s'ouvre : on arrive sur les nombres de son dossier
+    try { this.listes = new Set(JSON.parse(await this.app.vault.adapter.read(this.manifest.dir + '/listes.json'))); } catch { this.listes = new Set(); }
+    const L = WorkspaceLeaf.prototype, pose = L.setViewState, ouvre = L.openFile; this.register(() => { L.setViewState = pose; L.openFile = ouvre; });
+    L.setViewState = function (v, e) { const p = v?.state?.file; if (v?.type === 'markdown' && moi.bloquee(p)) { moi.previens(p); v = { type: SECTION, active: v.active, state: { d: moi.dossier(p) } }; } return pose.call(this, v, e); };
+    L.openFile = function (f, o) { return moi.bloquee(f?.path) ? this.setViewState({ type: 'markdown', active: o?.active !== false, state: { file: f.path } }) : ouvre.call(this, f, o); };
+    this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves(l => { if (this.bloquee(l.view?.file?.path)) l.setViewState({ type: 'markdown', state: { file: l.view.file.path } }); }));
+    const V = this.app.vault; if (!VRAI) for (const n of ECRITURES) { const avant = V[n]; V[n] = async () => { if (Date.now() - (this.vu || 0) > 4000) { this.vu = Date.now(); new Notice(T('This vault is read-only.', 'Ce coffre est en lecture seule.')); } throw new Error('This vault is read-only.'); }; this.register(() => { V[n] = avant; }); }
+    this.registerDomEvent(document, 'click', e => { // un dossier montre ses nombres au lieu de se déplier ; un lien de dossier aussi
+      const t = e.target instanceof Element && e.target.closest('.nav-folder-title'), a = e.target instanceof Element && e.target.closest('a[href^="#ton:"]'), d = t?.dataset.path ?? (a && decodeURIComponent(a.getAttribute('href').slice(5))); if (!d || d === '/') return;
+      e.preventDefault(); e.stopPropagation(); this.app.workspace.getLeaf(false).setViewState({ type: SECTION, active: true, state: { d } });
+    }, { capture: true });
+  }
+  // ----- avec le vrai plugin de clé
+  async niveau(d) { // reçu avec le contrôle de la clé, chaque heure. Chaque version a sa propre recherche : après un achat, tout ce qui montre des nombres est refait
+    const avant = this.etat.niveau, neuf = d.index && (d.index.k !== this.etat.index?.k || d.index.n !== this.etat.index?.n); if (neuf) { this.etat.index = this.d.index = d.index; this.pages.clear(); this.T = null; }
+    const offre = !!d.remise !== !!this.etat.remise; this.etat.remise = !!d.remise; await super.niveau(d); if (offre && !neuf) await this.saveData(this.etat); if (offre) this.app.plugins.plugins['ton-618']?.jauges?.(); if (neuf) await this.saveData(this.etat); if (avant !== d.niveau || neuf) this.refais();
+  }
+  // ----- le reset gratuit, une fois par personne : c'est le service qui retient qui l'a pris
+  demandeRemise() { const m = new Modal(this.app), moi = this; m.titleEl.setText(T('Reset your reading limit?', 'Remettre ta limite à zéro ?')); m.contentEl.createEl('p', { text: T('Your count goes back to zero now. You can do it only once, so keep it for a day when you need it.', 'Ton compte revient à zéro maintenant. Tu ne peux le faire qu’une fois : garde-le pour un jour où tu en as besoin.') }); const b = m.contentEl.createDiv('modal-button-container'), o = b.createEl('button', { cls: 'mod-cta', text: T('Reset now', 'Remettre à zéro') }); b.createEl('button', { text: T('Later', 'Plus tard') }).onclick = () => m.close(); o.onclick = async () => { o.disabled = true; await moi.remets(); m.close(); }; m.open(); }
+  async remets() { let r; try { r = await demande('/remise', { jeton: this.cle.cle }); } catch { return void new Notice(T('No answer from the service. Your free reset is still there: try again in a minute.', 'Pas de réponse du service. Ton reset gratuit est toujours là : réessaie dans une minute.'), 8000); }
+    const co = this.app.plugins.plugins['ton-618']; if (r.bon || r.erreur === 'deja') { this.etat.remise = false; await this.saveData(this.etat); }
+    if (r.bon && co?.reglages?.lecture) { const C = co.reglages.lecture; C.vus = {}; C.claude = {}; C.dit = 0; C.pris = Date.now(); if (co.fTemp) require('fs').rmSync(co.fTemp, { force: true }); await co.saveData(co.reglages); } co?.jauges?.();
+    new Notice(r.bon ? T('Your count is back to zero. Claude can read again.', 'Ton compte est revenu à zéro. Claude peut relire.') : r.erreur === 'vide' ? T('Claude has not opened a note yet today, so there is nothing to reset. Your free reset is still there.', 'Claude n’a encore ouvert aucune note aujourd’hui : rien à remettre à zéro. Ton reset gratuit est toujours là.') : r.erreur === 'deja' ? T('You already used your free reset.', 'Tu as déjà utilisé ton reset gratuit.') : T('The service refused the reset.', 'Le service a refusé le reset.'), 8000); }
+  refais() { const co = this.app.plugins.plugins['ton-618']; if (co) { co.gb = null; co.traduit?.(); } else this.app.workspace.trigger('ton-618:langue'); }
+  async biblio() {} // plus rien à télécharger
+  async remarque() { await this.menage(); return super.remarque(); }
+  async menage() { // après la mise à jour : la bibliothèque posée par les anciennes versions s'en va, et seulement elle
+    const B = this.etat.biblio; if (!B || this.occupe) return; this.occupe = true; try {
+      const fs = require('fs'), path = require('path'), r = this.app.vault.adapter.getBasePath(), L = Object.keys(B.fichiers || {}).filter(c => c.startsWith('08 - Library/') && !c.split('/').includes('..') && !this.etat.fichiers[c]);
+      for (let i = 0; i < L.length; i += 60) await Promise.all(L.slice(i, i + 60).map(c => fs.promises.rm(path.join(r, c), { force: true }))); await fs.promises.rm(path.join(r, '08 - Library/.notes'), { recursive: true, force: true });
+      for (const f of fs.readdirSync(path.join(r, this.manifest.dir))) if (/^library-\d+\.ton$/.test(f)) fs.rmSync(path.join(r, this.manifest.dir, f)); delete this.etat.biblio; delete this.etat.biblioEnCours; await this.saveData(this.etat); this.vides(r);
+    } catch (e) { console.error('TON 618 Key', e); } finally { this.occupe = false; }
+  }
+  async secretIndex() { if ((!this.d.index || this.d.index.n !== this.etat.niveau) && VRAI) { const d = await demande('/check', { jeton: this.cle.cle }); if (d.bon) await this.niveau(d); } if (!this.d.index) throw new Error('No index key.'); return this.d.index; }
+  bloquee(p) { return !!p && p.endsWith('.md') && p.includes('/') && !/^Licenses\/|credit|licen[sc]e/i.test(p); } // les crédits et les licences restent lisibles
+  dossier(p) { const d = p.split('/').slice(0, -1), n = p.split('/').pop().slice(0, -3); if (d.length > 2 && d[d.length - 1] === n && !this.listes.has(p)) d.pop(); return d.join('/'); }
+  previens(p) { if (!this.listes.has(p)) this.refuse(); }
+  refuse() { if (Date.now() - (this.dernier || 0) < 1500) return; this.dernier = Date.now(); new Notice(T('Only your Claude can open the notes. Ask it for what you want to make.', 'Seul ton Claude peut ouvrir les notes. Demande-lui ce que tu veux créer.')); }
+  compte(d) { return this.app.vault.getMarkdownFiles().filter(f => f.path.startsWith(d + '/')).length; }
+  sujets(d) { const Q = this.app.plugins.plugins['ton-618']?.grande?.()?.bras; return !Q ? [] : d === '08 - Library' ? Q.sujets : Q.sujets.filter(s => s.dossier === d); }
+  section(d) { // les nombres d'un dossier, jamais la liste de ses notes
+    const o = this.app.vault.getAbstractFileByPath(d), L = (o?.children || []).filter(x => x.children && this.compte(x.path)).map(x => [`[${sansNo(x.name)}](#ton:${encodeURIComponent(x.path)})`, this.compte(x.path)]).sort((a, b) => b[1] - a[1]), G = new Map(); let biblio = 0; for (const s of this.sujets(d)) { const n = s.nom.split('/'); biblio += s.n; if (!G.has(n[0])) G.set(n[0], []); G.get(n[0]).push([n[1], s.n]); }
+    const ici = d === '08 - Library' ? 0 : this.compte(d), haut = d.includes('/') ? `[← ${sansNo(d.split('/').slice(-2)[0])}](#ton:${encodeURIComponent(d.split('/').slice(0, -1).join('/'))})\n\n` : '', table = (t, L) => `\n| ${t} | ${T('Notes', 'Notes')} |\n|:--|--:|\n` + L.map(([a, n]) => `| ${a} | ${nb(n)} |`).join('\n') + '\n';
+    return `${haut}# ${sansNo(d.split('/').pop())}\n\n**${notes(ici + biblio)}**\n\n${this.dit()}\n` + (L.length && d !== '08 - Library' ? table(T('In this folder', 'Dans ce dossier'), L) : '') + (G.size ? `\n## ${T('Library notes', 'Notes de la bibliothèque')}\n` + [...G].map(([g, L]) => table(g, L)).join('\n') : '');
+  }
+  dit() { return '> [!info] ' + T('Your Claude reads these notes for you', 'Ton Claude lit ces notes pour toi') + '\n> ' + T('Ask Claude for what you want to make. It finds the right notes by itself.', 'Demande à Claude ce que tu veux créer. Il trouve tout seul les bonnes notes.') + '\n'; }
+  fermee(f, t) { const e = t.match(/^---\n[\s\S]*?\n---\n/)?.[0] || '', r = t.match(/^> (.+)$/m)?.[1] || '', d = f.parent.path, seul = f.parent.name === f.basename && d.includes('/') ? d.split('/').slice(0, -1).join('/') : d; if (t.includes('%%index%%')) return e + this.section(d === '/' ? '' : d); return `${e}# ${f.basename}\n\n${r}\n\n${this.dit()}\n${T('Folder: ', 'Dossier : ')}[${sansNo(seul.split('/').pop())}](#ton:${encodeURIComponent(seul)}) · ${notes(this.compte(seul))}\n`; }
+  page(n) { // un morceau de l'index : des mots et des titres, jamais le texte
+    let p = this.pages.get(n); if (p) return p; p = (async () => { const x = await this.secretIndex(), k = Buffer.from(x.k, 'hex'); n = x.n + '/' + n; const b = Buffer.from((await requestUrl({ url: this.d.service + '/' + n })).arrayBuffer); for (let i = 0, j = 0; i < b.length; i += 64, j++) { const h = C.createHash('sha512').update(k).update(n + ':' + j).digest(); for (let q = 0; q < 64 && i + q < b.length; q++) b[i + q] ^= h[q]; } return b; })();
+    const q = n; this.pages.set(q, p); p.catch(() => this.pages.delete(q)); if (this.pages.size > 120) this.pages.delete(this.pages.keys().next().value); return p;
+  }
+  fiche() { return `meta-${this.etat.niveau || 'free'}.json`; } // les sujets et les nombres de cette version
+  async titres(k) { this.T = this.T || new Map(); if (!this.T.has(k)) { this.T.set(k, JSON.parse(Z.inflateRawSync(await this.page(`t/${k}.bin`)))); if (this.T.size > 40) this.T.delete(this.T.keys().next().value); } return this.T.get(k); }
+};
+
+return module.exports; })();
