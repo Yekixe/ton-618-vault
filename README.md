@@ -14,7 +14,7 @@
 | **Premium** | 250,356 | 5,000 every 24 hours | €20, paid once |
 | **Premium Plus** | 450,312 | No limit | €30, paid once |
 
-Every version gives Claude all the skills and all the guides, with the whole interface and every update. Only the library changes. The reading limit counts the library notes that Claude opens. The skills and the guides never count.
+Every version gives Claude all the skills and all the guides, with the whole interface and every update. Only the library changes. The reading limit counts the library notes that Claude opens. For one request it often opens thirty to a hundred and twenty of them, most of them very short, and each opening counts, also when a note is opened again. The skills and the guides never count.
 
 **You explore, Claude reads.** In Obsidian you see the black hole, the subjects, the titles and the number of notes, and you can search all of it. The text of the notes stays on our service: only your Claude opens them, to create what you ask.
 
@@ -80,7 +80,7 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 | The key screen does not open | Settings, Community plugins: turn off Restricted mode and enable **TON 618 Key**. Then press the key icon on the left. |
 | "This key was already used" | Press **Reset key** on Discord and use the new key. |
 | I paid for more notes and nothing changed | Press the button at the top right of the vault, then **Check now**. |
-| Claude says "No answer from the vault service" | Check your internet connection, then ask Claude to try again. |
+| Claude says "No answer from the vault service" | Check your internet connection. If it works, your AI app is probably blocking the internet for its commands: ask it to run the command again with network access, and accept when it asks. In Codex, you can also set `network_access = true` under `[sandbox_workspace_write]` in the file `.codex/config.toml` of your user folder: this allows the internet for all its commands. Still blocked? Check your firewall, antivirus or VPN. |
 | Claude says the version has just changed | Ask it to search again: the notes of your new version have new numbers. |
 | "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
 | "Could not reach the activation service" | Check your connection and try again a little later. |
