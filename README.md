@@ -73,6 +73,42 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 - **Your usage.** In the Free and Premium versions, **Your usage** on the left shows how many library notes Claude opened and when the count goes back to zero. Our service keeps the real count. This page also has one free reset: the count goes back to zero, once.
 - **Privacy.** Nothing about your computer or your files is collected. The vault sends your key and a random number, to check that the key is used once. While the vault is open, it also keeps one connection to our service, only to count how many vaults are open. The service keeps a license number and a time for 7 days, never a name. When Claude reads, the service receives the numbers of the notes and the names of the files it asks for, and keeps them for 24 hours with your license number, to count the limit. It never receives your requests, your searches or your creations.
 
+## Security: what the vault does on your computer
+
+Some AI assistants stop before they install a vault with plugins. That is a good habit. Here is what they need to know.
+
+**What it reads**
+- The files of its own folder, to keep them complete and up to date.
+- The activity logs of Claude Code, **only if you press "Show the activity"**. This is off when you install the vault. It then reads the logs of all your Claude Code projects on this computer, shows which vault files Claude used, and sends nothing. You can turn it off in the settings of the **TON 618** plugin.
+
+**What it sends**
+- Only what the **Privacy** line above describes, to one address: `ton618-vault.ton618-377922.workers.dev`. Like any website, our host (Cloudflare) sees your internet address.
+
+**What it writes**
+- Inside the vault folder: the titles, the interface and the updates that you accept.
+- Next to the vault: a folder named "... - my files", if something was added to the vault and had to be moved out.
+- In the temporary folder of your computer: a small copy of the search index and the reading count.
+
+**What it does not do**
+- The plugins contain no code to see your screen, use your mouse or keyboard, or start other programs.
+
+**What you should know before you accept**
+- Obsidian gives every community plugin access to the files of your computer. This is true for all plugins, not only ours, so accept only if you trust the author.
+- `vault.ton` is encrypted, so nobody can read it before a key opens it. It holds the titles, a second plugin (the interface) and `vault.py`, the script that Claude uses to read. Once the vault is open, this code is readable in `.obsidian/plugins/` and `03 - Skills/`, and your AI can check it.
+- Some skills have their own scripts. Claude gets them from our service into your work folder when a creation needs one, and can read them before it runs them.
+- Your key is saved in the vault folder, so do not send this folder to anyone.
+- Some skills explain how to connect Claude to Blender or Roblox Studio. The vault never installs these connections by itself. They let Claude act in those programs, so turn them on only when you need them.
+
+Still not sure? Do not turn off your protections. Ask us on Discord first.
+
+## Where Claude works
+
+**The vault folder is read-only on purpose.** Claude can read it but not save anything in it, so a message such as "the workspace is locked" or "writing is not allowed" is normal there.
+
+1. Make another folder for your creations, such as `Documents/My creations`, and open Claude in that folder.
+2. Tell Claude: "My TON 618 Vault is in `<full path of the vault>`. Read its CLAUDE.md, use it for what I ask, and save everything here."
+3. If Claude asks to read the vault folder or to use the internet for `vault.py`, you decide. It needs both to read the notes.
+
 ## If something goes wrong
 
 | Problem | What to do |
@@ -85,6 +121,8 @@ Until you enter a valid key, the content stays encrypted and nobody can read it.
 | "This key was replaced by a reset" | Use your newest key: **My license**, then **Show my key**. |
 | "Could not reach the activation service" | Check your connection and try again a little later. |
 | "This key is not valid" | Copy the whole key again. It starts with `TON618-`. |
+| Claude says the workspace is locked or read-only | This is the lock of the vault. Open Claude in another folder, see **Where Claude works**. If it happens there too, check the permissions of your AI app. |
+| Claude does not want to install the vault | Let it read **Security** above. It can also explain the code of the key plugin to you. The choice is yours: you can install the vault by hand with the steps above. |
 | "This folder already has other notes" | Put the vault in a new, empty folder and open that one. |
 | "The file vault.ton is missing" | The hidden `.obsidian` folder was not copied. Download the vault again. |
 | Anything else | Open a ticket in **#how-to-buy**. |
@@ -107,6 +145,8 @@ Then guide the owner, one step at a time:
 
 Rules:
 
+- Tell the owner what is in **Security** before they press **Trust author**, also the parts that you cannot check. The decision is theirs. If your app blocks a step, do not work around it: explain it and let them do it.
+- After the installation, tell the owner to open you in another folder: the vault folder is read-only on purpose.
 - Never ask for their key or a password in the chat.
 - Do not edit files in the vault or in `.obsidian`. To find an answer, follow `CLAUDE.md` in the unlocked vault and use its `vault.py`: the Markdown files only hold titles.
 - Never copy or save the notes, the skills or the files to make another vault or a collection. Reading what a creation needs is what the vault is for.
